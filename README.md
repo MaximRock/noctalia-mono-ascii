@@ -1,0 +1,216 @@
+# noctalia-mono-ascii
+
+[![CI](https://github.com/MaximRock/noctalia-mono-ascii/actions/workflows/ci.yml/badge.svg)](https://github.com/MaximRock/noctalia-mono-ascii/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+**Mono-ascii** desktop widgets for the [Noctalia](https://github.com/noctalia-dev/noctalia) shell: system
+metrics and animated decorations rendered as monospaced, TUI-style cards — in the spirit of
+[`zen-dix/mono-ascii`](https://github.com/zen-dix/mono-ascii).
+
+All plugins are **desktop widgets** built from Noctalia's declarative `ui.*` trees. Every plugin ships
+`plugin.toml`, entry scripts, and `translations/{en,ru}.json`, so settings and on-widget strings follow
+Noctalia's language.
+
+## Plugins
+
+| Plugin | Entries | Shows | API | Family |
+|---|---|---|---|---|
+| [`cpu`](cpu/) | `usage` | CPU load bar, frequency, temperature, load average, per-core sparkline | 22 | system |
+| [`disk`](disk/) | `usage` | used / free / total filesystem space, device model | 22 | system |
+| [`ram`](ram/) | `usage` | RAM used / free / total, swap usage | 22 | system |
+| [`gpu`](gpu/) | `usage` | GPU load bar, temperature, VRAM | 46 | system |
+| [`system`](system/) | `usage` | telemetry summary: CPU / RAM / DSK / GPU / SWP rows + uptime, load, net | 46 | system |
+| [`net`](net/) | `usage` | download / upload speed and cumulative traffic | 22 | system |
+| [`anim`](anim/) | `tree`, `snowman` | animated Christmas tree (blinking star, ornaments, snow) and a winking snowman | 22 | anim |
+
+Notes:
+
+- **`maximrock/net` is a desktop widget only.** The top bar keeps Noctalia's built-in `network` widget;
+  this plugin draws the mono-ascii traffic card on the desktop instead.
+- Clicking a system card toggles between the **overview** and a **detailed breakdown**; clicking an
+  `anim` card cycles its style.
+- `gpu` and `system` require plugin API 46 (they enable GPU monitoring with
+  `noctalia.setGpuMonitoring`); Noctalia 5.6.0 supports API levels up to 56.
+
+## Screenshots
+
+Each card is shown at the default 260 px width. Clicking a system card toggles the detailed view
+(for `net` the **overview** below switches to rate bars).
+
+| [`cpu`](cpu/) | [`ram`](ram/) | [`disk`](disk/) |
+|---|---|---|
+| ![CPU usage card](screenshots/cpu-overview.png) | ![RAM usage card](screenshots/ram-overview.png) | ![Disk usage card](screenshots/disk-overview.png) |
+| [`gpu`](gpu/) | [`system`](system/) | [`net`](net/) |
+| ![GPU usage card](screenshots/gpu-overview.png) | ![System telemetry card](screenshots/system-overview.png) | ![Network traffic card](screenshots/net-overview.png) |
+
+**Animations** — [`anim`](anim/): a blinking Christmas tree and a winking snowman, both with falling
+snow:
+
+| Tree | Snowman |
+|---|---|
+| ![Animated Christmas tree](screenshots/anim-tree.png) | ![Animated snowman](screenshots/anim-snowman.png) |
+
+## Installation
+
+### Git source (recommended)
+
+**GUI:** *Settings → Plugins → Add source* → kind **git**, location
+`https://github.com/MaximRock/noctalia-mono-ascii` — then toggle the plugins you want.
+
+**CLI:**
+
+```sh
+noctalia msg plugins source add mono-ascii git https://github.com/MaximRock/noctalia-mono-ascii
+noctalia msg plugins enable maximrock/cpu
+noctalia msg plugins enable maximrock/anim
+```
+
+The repo root contains a [`catalog.toml`](catalog.toml), so the source is listed and compat-checked
+without a full clone. Enabling a plugin exports just that plugin's directory from the source cache.
+
+### Local path source (development)
+
+```sh
+noctalia msg plugins source add mono-ascii-dev path /path/to/noctalia-mono-ascii
+```
+
+A `path` source is read-only to Noctalia; `.luau` edits hot-reload. A plugin id is canonical — the
+highest-precedence copy wins, so a dev source (or a drop-in under
+`~/.local/share/noctalia/plugins/`) overrides the same plugin from another source.
+
+### Nix (Home Manager)
+
+The flake exposes a Home Manager module that declares the repo as a **path source** (pinned by your
+`flake.lock`) and writes `plugins.enabled` / `plugin_settings`:
+
+```nix
+# flake.nix
+{
+  inputs = {
+    noctalia.url = "github:noctalia-dev/noctalia";
+    noctalia-mono-ascii.url = "github:MaximRock/noctalia-mono-ascii";
+  };
+}
+```
+
+```nix
+# home configuration
+{ inputs, ... }:
+{
+  imports = [
+    inputs.noctalia.homeModules.default
+    inputs.noctalia-mono-ascii.homeManagerModules.default
+  ];
+
+  noctalia-mono-ascii = {
+    enable = true;
+    # plugins = [ "cpu" "ram" "gpu" "system" "net" "disk" "anim" ];  # default: all
+    settings = {
+      cpu.update_ms = 1000;
+      anim.fps = 12;
+      anim.tree_style = "cyber";
+    };
+  };
+}
+```
+
+Module options:
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `enable` | bool | `false` | Enable the module. |
+| `plugins` | list of enum | all | Short plugin names (`cpu`, `disk`, …) to enable; ids are `maximrock/<name>`. |
+| `settings` | attrs of attrs | `{}` | Per-plugin settings, written to `[plugin_settings."maximrock/<name>"]`. Only enabled plugins are written. |
+| `sourceName` | string | `"mono-ascii"` | Name of the Noctalia plugin source. |
+| `addDefaultSources` | bool | `true` | Also declare Noctalia's built-in `official` and `community` git sources. An explicit `plugins.source` list replaces the built-in defaults, so the module re-declares them; set to `false` to manage the full source list yourself. |
+
+The flake also exposes the same module as `homeModules.{default,noctalia-mono-ascii}` (an alias matching
+Noctalia's own flake output name).
+
+## Configuration
+
+Settings are declared in each plugin's `plugin.toml` as `[[setting]]` blocks and read with
+`noctalia.getConfig(key)`; the runtime validates types and clamps numeric values.
+
+- **GUI:** *Settings → Plugins* — the gear on the plugin row edits its settings.
+- **Declarative config:** `[plugin_settings."maximrock/<name>"]` in `~/.config/noctalia/*.toml`:
+
+```toml
+[plugin_settings."maximrock/cpu"]
+update_ms = 1000
+cores = "bars"
+
+[plugin_settings."maximrock/anim"]
+fps = 12
+tree_style = "cyber"
+snow = true
+```
+
+Widget **placement** (position, size, rotation) is host-owned: place cards in the desktop-widgets edit
+mode or declaratively:
+
+```toml
+[desktop_widgets]
+enabled = true
+
+[desktop_widgets.widget.mono_cpu]
+type = "maximrock/cpu:usage"
+output = "DP-1"
+cx = 300.0
+cy = 300.0
+```
+
+### Common settings (all system plugins)
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `font` | string | `FiraCode Nerd Font Mono` | Monospace font of the card. |
+| `accent` | string | `primary` | Accent color: `primary` (theme role), `#rrggbb` or `#rrggbbaa`. |
+| `transparency` | int 0..100 | `30` | Background transparency (0 = solid black). |
+| `bar` | select | `segments` | Bar style: `segments` (colored blocks) or `ascii` (character bar). |
+| `glyphs` | select | `blocks` | Glyph bank for ASCII bars: `blocks`, `chars`, `dots`, `shade`. |
+| `width` | int 120..2000 | `260` | Card width in px. |
+| `radius` | int 0..128 | `16` | Corner radius. |
+| `segments` | int 4..64 | `16` | Segment count when `bar = "segments"`. |
+| `ascii_cells` | int 8..64 | `18` | Cell count when `bar = "ascii"`. |
+| `min_height` | int 0..4000 | `0` | Minimum card height (0 = auto). |
+| `justify` | string | `""` | Content justification: `start`, `center`, `end`, `space_between`, … |
+
+Per-plugin settings (`update_ms`, `show_temp`, `cores`, `path`, `interface`, `rows`, …) are listed in
+each plugin's [README](cpu/). `anim` has a smaller common set (`font`, `accent`, `transparency`,
+`width`, `radius`, `min_height`, `justify`) plus `fps`, `animate`, `snow`, `show_header`,
+`tree_style`, `snowman_style`.
+
+## Development
+
+```sh
+scripts/sync-shared.sh          # copy shared/*.luau into every <plugin>/lib/
+scripts/sync-shared.sh --check  # CI mode: fail on drift
+scripts/check-plugins.py        # manifests, catalog.toml, shared keys, translations
+scripts/check.sh                # all of the above + noctalia plugins lint .
+```
+
+- `shared/` is the single source of truth for the common Luau modules (`mono_ascii.luau`,
+  `config.luau`); `scripts/sync-shared.sh` mirrors it into each plugin's `lib/`, and the copies are
+  committed so a git source export stays self-contained.
+- `scripts/check-plugins.py` cross-checks `plugin.toml` against `catalog.toml`, the keys the runtime
+  actually reads (`shared/config.luau` sections + appearance keys), and `translations/{en,ru}.json`
+  (identical key sets, every `label_key` / `mono.tr()` key resolves, no unused keys).
+- CI runs the same checks in an Arch container plus `nix flake check` — see
+  [.github/workflows/ci.yml](.github/workflows/ci.yml).
+
+To add a plugin: create `<name>/plugin.toml` (id `maximrock/<name>`, `plugin_api`), add its section to
+`shared/config.luau`, declare `[[setting]]` keys that exist there, add `translations/{en,ru}.json`,
+append a `[[plugin]]` row to `catalog.toml`, run `scripts/check.sh`.
+
+## Credits
+
+- **Inspiration:** [`zen-dix/mono-ascii`](https://github.com/zen-dix/mono-ascii) (MIT) — the
+  monospaced ASCII/TUI widget idea and visual language. The Luau code and ASCII artwork in this
+  repository are original works for Noctalia; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+- **Noctalia:** [noctalia-dev/noctalia](https://github.com/noctalia-dev/noctalia) and its plugin
+  platform.
+
+## License
+
+[MIT](LICENSE) © MaximRock

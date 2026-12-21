@@ -1,0 +1,86 @@
+# Plugin catalog for Noctalia git sources.
+# Keep in sync with each plugin's plugin.toml (validated by scripts/check-plugins.py).
+
+[[plugin]]
+id = "maximrock/cpu"
+name = "CPU usage"
+version = "1.0.0"
+author = "maximrock"
+license = "MIT"
+icon = "cpu"
+description = "CPU load, frequency, temperature and load average in a mono-ascii TUI desktop widget."
+plugin_api = 22
+tags = ["desktop", "system", "utility"]
+dependencies = []
+
+[[plugin]]
+id = "maximrock/disk"
+name = "Disk usage"
+version = "1.0.0"
+author = "maximrock"
+license = "MIT"
+icon = "database"
+description = "Used, free and total filesystem space in a mono-ascii TUI desktop widget."
+plugin_api = 22
+tags = ["desktop", "system", "utility"]
+dependencies = []
+
+[[plugin]]
+id = "maximrock/ram"
+name = "RAM usage"
+version = "1.0.0"
+author = "maximrock"
+license = "MIT"
+icon = "memory"
+description = "RAM used, free and total in a mono-ascii TUI desktop widget."
+plugin_api = 22
+tags = ["desktop", "system", "utility"]
+dependencies = []
+
+[[plugin]]
+id = "maximrock/gpu"
+name = "GPU usage"
+version = "1.0.0"
+author = "maximrock"
+license = "MIT"
+icon = "gpu"
+description = "GPU load, temperature and VRAM in a mono-ascii TUI desktop widget."
+plugin_api = 46
+tags = ["desktop", "system", "utility"]
+dependencies = []
+
+[[plugin]]
+id = "maximrock/system"
+name = "System usage"
+version = "1.0.0"
+author = "maximrock"
+license = "MIT"
+icon = "cpu"
+description = "System telemetry summary in a mono-ascii TUI desktop widget."
+plugin_api = 46
+tags = ["desktop", "system", "utility"]
+dependencies = []
+
+[[plugin]]
+id = "maximrock/net"
+name = "Network traffic"
+version = "1.0.0"
+author = "maximrock"
+license = "MIT"
+icon = "network"
+description = "Download/upload speed and cumulative traffic in a mono-ascii TUI desktop widget."
+plugin_api = 22
+tags = ["desktop", "system", "utility"]
+dependencies = []
+
+[[plugin]]
+id = "maximrock/anim"
+name = "Animations"
+version = "1.0.0"
+author = "maximrock"
+license = "MIT"
+icon = "snowflake"
+description = "Animated decorative widgets: Christmas tree with blinking lights and a winking snowman."
+plugin_api = 22
+tags = ["desktop", "animation", "fun"]
+dependencies = []

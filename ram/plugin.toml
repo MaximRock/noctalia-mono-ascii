@@ -1,0 +1,130 @@
+id = "maximrock/ram"
+name = "RAM usage"
+version = "1.0.0"
+plugin_api = 22
+author = "maximrock"
+license = "MIT"
+dependencies = []
+tags = ["desktop", "system", "utility"]
+icon = "memory"
+description = "RAM used, free and total in a mono-ascii TUI desktop widget."
+
+# Common appearance settings
+[[setting]]
+key = "font"
+type = "string"
+label_key = "font"
+description_key = "font_desc"
+default = "FiraCode Nerd Font Mono"
+
+[[setting]]
+key = "accent"
+type = "string"
+label_key = "accent"
+description_key = "accent_desc"
+default = "primary"
+
+[[setting]]
+key = "transparency"
+type = "int"
+label_key = "transparency"
+description_key = "transparency_desc"
+default = 30
+min = 0
+max = 100
+
+[[setting]]
+key = "bar"
+type = "select"
+label_key = "bar"
+description_key = "bar_desc"
+default = "segments"
+options = [{ value = "segments", label_key = "segments_opt" }, { value = "ascii", label_key = "ascii_opt" }]
+
+[[setting]]
+key = "glyphs"
+type = "select"
+label_key = "glyphs"
+description_key = "glyphs_desc"
+default = "blocks"
+options = [{ value = "blocks", label_key = "glyphs_blocks" }, { value = "chars", label_key = "glyphs_chars" }, { value = "dots", label_key = "glyphs_dots" }, { value = "shade", label_key = "glyphs_shade" }]
+
+[[setting]]
+key = "width"
+type = "int"
+label_key = "width"
+description_key = "width_desc"
+default = 260
+min = 120
+max = 2000
+
+[[setting]]
+key = "radius"
+type = "int"
+label_key = "radius"
+description_key = "radius_desc"
+default = 16
+min = 0
+max = 128
+
+[[setting]]
+key = "segments"
+type = "int"
+label_key = "segments"
+description_key = "segments_desc"
+default = 16
+min = 4
+max = 64
+
+[[setting]]
+key = "ascii_cells"
+type = "int"
+label_key = "ascii_cells"
+description_key = "ascii_cells_desc"
+default = 18
+min = 8
+max = 64
+
+[[setting]]
+key = "min_height"
+type = "int"
+label_key = "min_height"
+description_key = "min_height_desc"
+default = 0
+min = 0
+max = 4000
+
+[[setting]]
+key = "justify"
+type = "string"
+label_key = "justify"
+description_key = "justify_desc"
+default = ""
+
+# RAM-specific settings
+[[setting]]
+key = "update_ms"
+type = "int"
+label_key = "update_ms"
+description_key = "update_ms_desc"
+default = 2000
+min = 500
+max = 300000
+
+[[setting]]
+key = "show_swap"
+type = "bool"
+label_key = "show_swap"
+description_key = "show_swap_desc"
+default = true
+
+[[setting]]
+key = "model"
+type = "string"
+label_key = "model"
+description_key = "model_desc"
+default = ""
+
+[[desktop_widget]]
+id = "usage"
+entry = "desktop.luau"

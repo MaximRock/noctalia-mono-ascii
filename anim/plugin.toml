@@ -1,0 +1,124 @@
+id = "maximrock/anim"
+name = "Animations"
+version = "1.0.0"
+plugin_api = 22
+author = "maximrock"
+license = "MIT"
+dependencies = []
+tags = ["desktop", "animation", "fun"]
+icon = "snowflake"
+description = "Animated decorative widgets: Christmas tree with blinking lights and a winking snowman."
+
+[[setting]]
+key = "font"
+type = "string"
+label_key = "font"
+description_key = "font_desc"
+default = "FiraCode Nerd Font Mono"
+
+[[setting]]
+key = "accent"
+type = "string"
+label_key = "accent"
+description_key = "accent_desc"
+default = "primary"
+
+[[setting]]
+key = "transparency"
+type = "int"
+label_key = "transparency"
+description_key = "transparency_desc"
+default = 30
+min = 0
+max = 100
+
+[[setting]]
+key = "width"
+type = "int"
+label_key = "width"
+description_key = "width_desc"
+default = 260
+min = 120
+max = 2000
+
+[[setting]]
+key = "radius"
+type = "int"
+label_key = "radius"
+description_key = "radius_desc"
+default = 16
+min = 0
+max = 128
+
+[[setting]]
+key = "min_height"
+type = "int"
+label_key = "min_height"
+description_key = "min_height_desc"
+default = 0
+min = 0
+max = 4000
+
+[[setting]]
+key = "justify"
+type = "string"
+label_key = "justify"
+description_key = "justify_desc"
+default = ""
+
+# Animation-specific settings
+[[setting]]
+key = "fps"
+type = "int"
+label_key = "fps"
+description_key = "fps_desc"
+default = 4
+min = 1
+max = 30
+
+[[setting]]
+key = "animate"
+type = "bool"
+label_key = "animate"
+description_key = "animate_desc"
+default = true
+
+[[setting]]
+key = "snow"
+type = "bool"
+label_key = "snow"
+description_key = "snow_desc"
+default = true
+
+[[setting]]
+key = "show_header"
+type = "bool"
+label_key = "show_header"
+description_key = "show_header_desc"
+default = true
+
+# Tree-specific settings
+[[setting]]
+key = "tree_style"
+type = "select"
+label_key = "tree_style"
+description_key = "tree_style_desc"
+default = "classic"
+options = [{ value = "classic", label_key = "classic" }, { value = "cyber", label_key = "cyber" }, { value = "blizzard", label_key = "blizzard" }]
+
+# Snowman-specific settings
+[[setting]]
+key = "snowman_style"
+type = "select"
+label_key = "snowman_style"
+description_key = "snowman_style_desc"
+default = "chill"
+options = [{ value = "chill", label_key = "chill" }, { value = "waving", label_key = "waving" }, { value = "blizzard", label_key = "blizzard" }]
+
+[[desktop_widget]]
+id = "tree"
+entry = "tree.luau"
+
+[[desktop_widget]]
+id = "snowman"
+entry = "snowman.luau"

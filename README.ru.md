@@ -1,0 +1,219 @@
+# noctalia-mono-ascii
+
+[![CI](https://github.com/MaximRock/noctalia-mono-ascii/actions/workflows/ci.yml/badge.svg)](https://github.com/MaximRock/noctalia-mono-ascii/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+**Mono-ascii** desktop-виджеты для оболочки [Noctalia](https://github.com/noctalia-dev/noctalia):
+системные метрики и анимированный декор в виде моноширинных TUI-карточек — по мотивам
+[`zen-dix/mono-ascii`](https://github.com/zen-dix/mono-ascii).
+
+> English version: [README.md](README.md).
+
+Все плагины — **desktop-виджеты** на декларативных `ui.*`-деревьях Noctalia. Каждый плагин несёт
+`plugin.toml`, скрипты и `translations/{en,ru}.json`, поэтому подписи настроек и надписи на карточках
+следуют языку Noctalia.
+
+## Плагины
+
+| Плагин | Записи | Показывает | API | Семейство |
+|---|---|---|---|---|
+| [`cpu`](cpu/) | `usage` | загрузка CPU (бар), частота, температура, load average, спарклайн по ядрам | 22 | system |
+| [`disk`](disk/) | `usage` | занято / свободно / всего на файловой системе, модель диска | 22 | system |
+| [`ram`](ram/) | `usage` | RAM занято / свободно / всего, своп | 22 | system |
+| [`gpu`](gpu/) | `usage` | загрузка GPU (бар), температура, VRAM | 46 | system |
+| [`system`](system/) | `usage` | сводка телеметрии: строки CPU / RAM / DSK / GPU / SWP + аптайм, load, сеть | 46 | system |
+| [`net`](net/) | `usage` | скорость скачивания / отдачи и накопленный трафик | 22 | system |
+| [`anim`](anim/) | `tree`, `snowman` | анимированная ёлка (мигающая звезда, игрушки, снег) и подмигивающий снеговик | 22 | anim |
+
+Примечания:
+
+- **`maximrock/net` — только desktop-виджет.** В верхнем баре остаётся встроенный `network`;
+  этот плагин рисует mono-ascii-карточку трафика на рабочем столе.
+- Клик по системной карточке переключает **обзор** ↔ **детальный вид**; клик по карточке `anim`
+  меняет стиль.
+- `gpu` и `system` требуют plugin API 46 (включают мониторинг GPU через
+  `noctalia.setGpuMonitoring`); Noctalia 5.6.0 поддерживает API до 56.
+
+## Скриншоты
+
+Все карточки показаны при ширине по умолчанию 260 px. Клик по системной карточке переключает
+детальный вид (у `net` **обзор** ниже сменяется полосами скорости).
+
+| [`cpu`](cpu/) | [`ram`](ram/) | [`disk`](disk/) |
+|---|---|---|
+| ![Карточка CPU](screenshots/cpu-overview.png) | ![Карточка RAM](screenshots/ram-overview.png) | ![Карточка диска](screenshots/disk-overview.png) |
+| [`gpu`](gpu/) | [`system`](system/) | [`net`](net/) |
+| ![Карточка GPU](screenshots/gpu-overview.png) | ![Карточка телеметрии](screenshots/system-overview.png) | ![Карточка сетевого трафика](screenshots/net-overview.png) |
+
+**Анимации** — [`anim`](anim/): ёлка с мигающей звездой и подмигивающий снеговик, у обоих идёт снег:
+
+| Ёлка | Снеговик |
+|---|---|
+| ![Анимированная ёлка](screenshots/anim-tree.png) | ![Анимированный снеговик](screenshots/anim-snowman.png) |
+
+## Установка
+
+### Git-источник (рекомендуется)
+
+**GUI:** *Settings → Plugins → Add source* → тип **git**, location
+`https://github.com/MaximRock/noctalia-mono-ascii` — затем включите нужные плагины.
+
+**CLI:**
+
+```sh
+noctalia msg plugins source add mono-ascii git https://github.com/MaximRock/noctalia-mono-ascii
+noctalia msg plugins enable maximrock/cpu
+noctalia msg plugins enable maximrock/anim
+```
+
+В корне репозитория есть [`catalog.toml`](catalog.toml), поэтому источник виден и проверяется на
+совместимость без полного клона. Включение плагина экспортирует из кэша источника только каталог
+этого плагина.
+
+### Локальный path-источник (разработка)
+
+```sh
+noctalia msg plugins source add mono-ascii-dev path /path/to/noctalia-mono-ascii
+```
+
+Path-источник для Noctalia read-only; правки `.luau` подхватываются hot-reload. Идентификатор плагина
+каноничен — побеждает копия с наибольшим приоритетом, поэтому dev-источник (или плагин, положенный в
+`~/.local/share/noctalia/plugins/`) перекрывает тот же плагин из другого источника.
+
+### Nix (Home Manager)
+
+Флейк предоставляет Home Manager-модуль: репозиторий подключается как **path-источник** (пинится
+вашим `flake.lock`), модуль пишет `plugins.enabled` и `plugin_settings`:
+
+```nix
+# flake.nix
+{
+  inputs = {
+    noctalia.url = "github:noctalia-dev/noctalia";
+    noctalia-mono-ascii.url = "github:MaximRock/noctalia-mono-ascii";
+  };
+}
+```
+
+```nix
+# конфигурация home
+{ inputs, ... }:
+{
+  imports = [
+    inputs.noctalia.homeModules.default
+    inputs.noctalia-mono-ascii.homeManagerModules.default
+  ];
+
+  noctalia-mono-ascii = {
+    enable = true;
+    # plugins = [ "cpu" "ram" "gpu" "system" "net" "disk" "anim" ];  # по умолчанию: все
+    settings = {
+      cpu.update_ms = 1000;
+      anim.fps = 12;
+      anim.tree_style = "cyber";
+    };
+  };
+}
+```
+
+Опции модуля:
+
+| Опция | Тип | По умолчанию | Описание |
+|---|---|---|---|
+| `enable` | bool | `false` | Включить модуль. |
+| `plugins` | список enum | все | Короткие имена плагинов (`cpu`, `disk`, …); идентификаторы `maximrock/<name>`. |
+| `settings` | attrs of attrs | `{}` | Настройки по плагинам, пишутся в `[plugin_settings."maximrock/<name>"]`; только для включённых. |
+| `sourceName` | string | `"mono-ascii"` | Имя источника плагинов в Noctalia. |
+| `addDefaultSources` | bool | `true` | Также объявить встроенные git-источники Noctalia `official` и `community`. Явный список `plugins.source` вытесняет встроенные дефолты, поэтому модуль их повторно объявляет; выключите, чтобы вести список источников полностью самостоятельно. |
+
+Тот же модуль доступен и как `homeModules.{default,noctalia-mono-ascii}` (алиас под имя выхода
+флейка самой Noctalia).
+
+## Настройка
+
+Настройки объявлены в `plugin.toml` каждого плагина блоками `[[setting]]` и читаются через
+`noctalia.getConfig(key)`; рантайм проверяет типы и ограничивает числовые значения.
+
+- **GUI:** *Settings → Plugins* — шестерёнка на строке плагина.
+- **Декларативный конфиг:** `[plugin_settings."maximrock/<name>"]` в `~/.config/noctalia/*.toml`:
+
+```toml
+[plugin_settings."maximrock/cpu"]
+update_ms = 1000
+cores = "bars"
+
+[plugin_settings."maximrock/anim"]
+fps = 12
+tree_style = "cyber"
+snow = true
+```
+
+**Размещение** карточек (позиция, размер, поворот) управляется оболочкой: режим редактирования
+desktop-виджетов или декларативно:
+
+```toml
+[desktop_widgets]
+enabled = true
+
+[desktop_widgets.widget.mono_cpu]
+type = "maximrock/cpu:usage"
+output = "DP-1"
+cx = 300.0
+cy = 300.0
+```
+
+### Общие настройки (все системные плагины)
+
+| Ключ | Тип | По умолчанию | Описание |
+|---|---|---|---|
+| `font` | string | `FiraCode Nerd Font Mono` | Моноширинный шрифт карточки. |
+| `accent` | string | `primary` | Акцентный цвет: `primary` (роль темы), `#rrggbb` или `#rrggbbaa`. |
+| `transparency` | int 0..100 | `30` | Прозрачность фона (0 = сплошной чёрный). |
+| `bar` | select | `segments` | Стиль бара: `segments` (блоки) или `ascii` (символьная строка). |
+| `glyphs` | select | `blocks` | Банк глифов для ASCII-баров: `blocks`, `chars`, `dots`, `shade`. |
+| `width` | int 120..2000 | `260` | Ширина карточки в px. |
+| `radius` | int 0..128 | `16` | Радиус скругления углов. |
+| `segments` | int 4..64 | `16` | Число сегментов при `bar = "segments"`. |
+| `ascii_cells` | int 8..64 | `18` | Число ячеек при `bar = "ascii"`. |
+| `min_height` | int 0..4000 | `0` | Минимальная высота карточки (0 = авто). |
+| `justify` | string | `""` | Выравнивание содержимого: `start`, `center`, `end`, `space_between`, … |
+
+Настройки конкретных плагинов (`update_ms`, `show_temp`, `cores`, `path`, `interface`, `rows`, …)
+перечислены в README каждого плагина. У `anim` общий набор меньше (`font`, `accent`, `transparency`,
+`width`, `radius`, `min_height`, `justify`) плюс `fps`, `animate`, `snow`, `show_header`,
+`tree_style`, `snowman_style`.
+
+## Разработка
+
+```sh
+scripts/sync-shared.sh          # скопировать shared/*.luau во все <plugin>/lib/
+scripts/sync-shared.sh --check  # режим CI: ошибка при расхождении
+scripts/check-plugins.py        # манифесты, catalog.toml, общие ключи, переводы
+scripts/check.sh                # всё перечисленное + noctalia plugins lint .
+```
+
+- `shared/` — единственный источник правды общих Luau-модулей (`mono_ascii.luau`, `config.luau`);
+  `scripts/sync-shared.sh` копирует их в `lib/` каждого плагина, копии коммитятся, чтобы экспорт
+  git-источника был самодостаточным.
+- `scripts/check-plugins.py` сверяет `plugin.toml` с `catalog.toml`, с ключами, которые рантайм
+  реально читает (секции `shared/config.luau` + appearance-ключи), и с
+  `translations/{en,ru}.json` (одинаковые наборы ключей, каждый `label_key` / ключ `mono.tr()`
+  существует, нет неиспользуемых ключей).
+- CI выполняет те же проверки в Arch-контейнере плюс `nix flake check` — см.
+  [.github/workflows/ci.yml](.github/workflows/ci.yml).
+
+Чтобы добавить плагин: создайте `<name>/plugin.toml` (id `maximrock/<name>`, `plugin_api`), добавьте
+секцию в `shared/config.luau`, объявьте `[[setting]]` только по существующим там ключам, добавьте
+`translations/{en,ru}.json`, допишите `[[plugin]]` в `catalog.toml`, запустите `scripts/check.sh`.
+
+## Благодарности
+
+- **Вдохновение:** [`zen-dix/mono-ascii`](https://github.com/zen-dix/mono-ascii) (MIT) — идея
+  моноширинных ASCII/TUI-виджетов и их визуальный язык. Код на Luau и ASCII-арт в этом репозитории —
+  оригинальные работы для Noctalia; см. [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+- **Noctalia:** [noctalia-dev/noctalia](https://github.com/noctalia-dev/noctalia) и её платформа
+  плагинов.
+
+## Лицензия
+
+[MIT](LICENSE) © MaximRock
