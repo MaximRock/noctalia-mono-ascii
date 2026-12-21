@@ -15,7 +15,7 @@ jobs:
       image: archlinux:latest
     steps:
       - name: Install dependencies
-        run: pacman -Syu --noconfirm --needed git python noctalia
+        run: pacman -Syu --noconfirm --needed git python diffutils noctalia
 
       - uses: actions/checkout@v4
 

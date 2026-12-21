@@ -49,6 +49,16 @@ if (( ${#plugins[@]} == 0 )); then
   exit 1
 fi
 
+# cmp может отсутствовать в минимальных контейнерах (Arch base без diffutils),
+# поэтому есть запасное сравнение средствами bash.
+files_equal() {
+  if command -v cmp >/dev/null 2>&1; then
+    cmp -s "$1" "$2"
+  else
+    [[ "$(<"$1")" == "$(<"$2")" ]]
+  fi
+}
+
 drift=0
 for plugin_dir in "${plugins[@]}"; do
   lib_dir="$plugin_dir/lib"
@@ -61,13 +71,13 @@ for plugin_dir in "${plugins[@]}"; do
     dst="$lib_dir/$file"
 
     if [[ "$MODE" == "sync" ]]; then
-      if ! cmp -s "$src" "$dst" 2>/dev/null; then
+      if [[ ! -f "$dst" ]] || ! files_equal "$src" "$dst"; then
         cp "$src" "$dst"
       fi
     elif [[ ! -f "$dst" ]]; then
       echo "missing: ${dst#"$ROOT"/} (run scripts/sync-shared.sh)" >&2
       drift=$((drift + 1))
-    elif ! cmp -s "$src" "$dst"; then
+    elif ! files_equal "$src" "$dst"; then
       echo "out of sync: ${dst#"$ROOT"/} (run scripts/sync-shared.sh)" >&2
       if command -v diff >/dev/null 2>&1; then
         diff -u "$dst" "$src" || true
