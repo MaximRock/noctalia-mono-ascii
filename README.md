@@ -18,7 +18,7 @@ Noctalia's language.
 | [`cpu`](cpu/) | `usage` | CPU load bar, frequency, temperature, load average, per-core sparkline | 22 | system |
 | [`disk`](disk/) | `usage` | used / free / total filesystem space, device model | 22 | system |
 | [`ram`](ram/) | `usage` | RAM used / free / total, swap usage | 22 | system |
-| [`gpu`](gpu/) | `usage` | GPU load bar, temperature, VRAM | 46 | system |
+| [`gpu`](gpu/) | `usage` | GPU load bar, temperature, VRAM, auto-detected GPU model | 46 | system |
 | [`system`](system/) | `usage` | telemetry summary: CPU / RAM / DSK / GPU / SWP rows + uptime, load, net | 46 | system |
 | [`net`](net/) | `usage` | download / upload speed and cumulative traffic | 22 | system |
 | [`anim`](anim/) | `tree`, `snowman` | animated Christmas tree (blinking star, ornaments, snow) and a winking snowman | 22 | anim |

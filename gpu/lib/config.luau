@@ -49,7 +49,7 @@ return {
     update_ms = 5000,
     show_temp = true,
     show_vram = true,
-    model = "",                -- API не отдаёт имя GPU; задаётся вручную
+    model = "",                -- "" = авто из sysfs/udev; можно указать модель вручную
   },
   system = {
     update_ms = 3000,
