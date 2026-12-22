@@ -22,6 +22,7 @@
 | [`ram`](ram/) | `usage` | RAM занято / свободно / всего, своп | 22 | system |
 | [`gpu`](gpu/) | `usage` | загрузка GPU (бар), температура, VRAM, автоопределяемая модель GPU | 46 | system |
 | [`system`](system/) | `usage` | сводка телеметрии: строки CPU / RAM / DSK / GPU / SWP + аптайм, load, сеть | 46 | system |
+| [`nixos`](nixos/) | `usage` | поколение NixOS, размер `/nix/store`, дата последней сборки, замыкание, занятость `/nix`, перезагрузка | 24 | system |
 | [`net`](net/) | `usage` | скорость скачивания / отдачи и накопленный трафик | 22 | system |
 | [`anim`](anim/) | `tree`, `snowman` | анимированная ёлка (мигающая звезда, игрушки, снег) и подмигивающий снеговик | 22 | anim |
 
@@ -32,7 +33,8 @@
 - Клик по системной карточке переключает **обзор** ↔ **детальный вид**; клик по карточке `anim`
   меняет стиль.
 - `gpu` и `system` требуют plugin API 46 (включают мониторинг GPU через
-  `noctalia.setGpuMonitoring`); Noctalia 5.6.0 поддерживает API до 56.
+  `noctalia.setGpuMonitoring`); `nixos` требует plugin API 24 для argv-вызовов
+  `noctalia.runAsync`. Noctalia 5.6.0 поддерживает API до 56.
 
 ## Скриншоты
 
@@ -106,7 +108,7 @@ Path-источник для Noctalia read-only; правки `.luau` подхв
 
   noctalia-mono-ascii = {
     enable = true;
-    # plugins = [ "cpu" "ram" "gpu" "system" "net" "disk" "anim" ];  # по умолчанию: все
+    # plugins = [ "cpu" "ram" "gpu" "system" "nixos" "net" "disk" "anim" ];  # по умолчанию: все
     settings = {
       cpu.update_ms = 1000;
       anim.fps = 12;

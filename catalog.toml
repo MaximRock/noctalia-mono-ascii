@@ -62,6 +62,18 @@ tags = ["desktop", "system", "utility"]
 dependencies = []
 
 [[plugin]]
+id = "maximrock/nixos"
+name = "NixOS generation"
+version = "1.0.0"
+author = "maximrock"
+license = "MIT"
+icon = "package"
+description = "Current NixOS generation, /nix/store size, and last rebuild time in a mono-ascii TUI desktop widget."
+plugin_api = 24
+tags = ["desktop", "system", "utility"]
+dependencies = []
+
+[[plugin]]
 id = "maximrock/net"
 name = "Network traffic"
 version = "1.0.0"

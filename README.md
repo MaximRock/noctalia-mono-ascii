@@ -20,6 +20,7 @@ Noctalia's language.
 | [`ram`](ram/) | `usage` | RAM used / free / total, swap usage | 22 | system |
 | [`gpu`](gpu/) | `usage` | GPU load bar, temperature, VRAM, auto-detected GPU model | 46 | system |
 | [`system`](system/) | `usage` | telemetry summary: CPU / RAM / DSK / GPU / SWP rows + uptime, load, net | 46 | system |
+| [`nixos`](nixos/) | `usage` | NixOS generation, `/nix/store` size, last rebuild date, closure, `/nix` usage, reboot pending | 24 | system |
 | [`net`](net/) | `usage` | download / upload speed and cumulative traffic | 22 | system |
 | [`anim`](anim/) | `tree`, `snowman` | animated Christmas tree (blinking star, ornaments, snow) and a winking snowman | 22 | anim |
 
@@ -30,7 +31,8 @@ Notes:
 - Clicking a system card toggles between the **overview** and a **detailed breakdown**; clicking an
   `anim` card cycles its style.
 - `gpu` and `system` require plugin API 46 (they enable GPU monitoring with
-  `noctalia.setGpuMonitoring`); Noctalia 5.6.0 supports API levels up to 56.
+  `noctalia.setGpuMonitoring`); `nixos` requires plugin API 24 for direct argv `noctalia.runAsync`
+  calls. Noctalia 5.6.0 supports API levels up to 56.
 
 ## Screenshots
 
@@ -104,7 +106,7 @@ The flake exposes a Home Manager module that declares the repo as a **path sourc
 
   noctalia-mono-ascii = {
     enable = true;
-    # plugins = [ "cpu" "ram" "gpu" "system" "net" "disk" "anim" ];  # default: all
+    # plugins = [ "cpu" "ram" "gpu" "system" "nixos" "net" "disk" "anim" ];  # default: all
     settings = {
       cpu.update_ms = 1000;
       anim.fps = 12;

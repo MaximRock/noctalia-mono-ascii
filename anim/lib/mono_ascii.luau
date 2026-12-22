@@ -1,6 +1,6 @@
 --!nonstrict
 -- Общая библиотека рендера TUI-карточек в стиле mono-ascii
--- для виджетов Noctalia maximrock/{disk,ram,cpu,gpu,system,net}.
+-- для виджетов Noctalia maximrock/{disk,ram,cpu,gpu,system,net,nixos}.
 -- Читает единый конфиг: require("./config.luau") из той же папки.
 -- При наличии `noctalia.getConfig` накладывает пользовательские настройки поверх дефолтов.
 -- Требует плагин API 22 (require); Noctalia v5.6.0 поддерживает до API 56.
@@ -174,6 +174,10 @@ local function applyUserConfig(style, user)
     handled.update_ms = true
     style.update_ms = clamp(toInt(user.update_ms, style.update_ms), 500, 300000)
   end
+  if user.store_refresh_ms ~= nil then
+    handled.store_refresh_ms = true
+    style.store_refresh_ms = clamp(toInt(user.store_refresh_ms, style.store_refresh_ms or 300000), 10000, 3600000)
+  end
   if user.fps ~= nil then
     handled.fps = true
     style.fps = clamp(toInt(user.fps, style.fps or 12), 1, 30)
@@ -182,6 +186,7 @@ local function applyUserConfig(style, user)
   local boolKeys = {
     "animate", "snow", "show_header", "show_temp", "show_freq", "show_load",
     "show_vram", "show_swap", "show_uptime", "show_net",
+    "show_version", "show_kernel", "show_closure", "show_fs",
   }
   for _, k in ipairs(boolKeys) do
     if user[k] ~= nil then

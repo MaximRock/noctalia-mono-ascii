@@ -1,4 +1,4 @@
--- Единый источник правды настроек виджетов mono-ascii (disk/ram/cpu/gpu/system/net).
+-- Единый источник правды настроек виджетов mono-ascii (disk/ram/cpu/gpu/system/net/nixos).
 -- Аналог общего `mono_ascii_prefs` в zen-dix/mono-ascii.
 -- Правка этого файла перезагружает все загруженные виджеты (hot-reload модуля).
 -- Все комментарии — на русском; подписи виджетов ( английский uppercase ) — как в mono-ascii.
@@ -59,6 +59,14 @@ return {
     show_net = true,
     show_load = true,
     min_height = 0,            -- авто: карточка растёт под содержимое (выше остальных)
+  },
+  nixos = {
+    update_ms = 30000,         -- readlink/stat метаданных генерации раз в 30 с
+    store_refresh_ms = 300000, -- как часто пересчитывать du /nix/store (кэш между сканами)
+    show_version = true,
+    show_kernel = true,
+    show_closure = true,
+    show_fs = true,
   },
   net = {
     update_ms = 1000,          -- локальный расчёт по /proc/net/dev раз в секунду
