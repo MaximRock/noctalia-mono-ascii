@@ -4,8 +4,8 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 **Mono-ascii** desktop widgets for the [Noctalia](https://github.com/noctalia-dev/noctalia) shell: system
-metrics and animated decorations rendered as monospaced, TUI-style cards — in the spirit of
-[`zen-dix/mono-ascii`](https://github.com/zen-dix/mono-ascii).
+metrics, GitHub activity and animated decorations rendered as monospaced, TUI-style cards — in the
+spirit of [`zen-dix/mono-ascii`](https://github.com/zen-dix/mono-ascii).
 
 All plugins are **desktop widgets** built from Noctalia's declarative `ui.*` trees. Every plugin ships
 `plugin.toml`, entry scripts, and `translations/{en,ru}.json`, so settings and on-widget strings follow
@@ -22,21 +22,25 @@ Noctalia's language.
 | [`system`](system/) | `usage` | telemetry summary: CPU / RAM / DSK / GPU / SWP rows + uptime, load, net | 46 | system |
 | [`nixos`](nixos/) | `usage` | NixOS generation, `/nix/store` size, last rebuild date, closure, `/nix` usage, reboot pending | 24 | system |
 | [`net`](net/) | `usage` | download / upload speed and cumulative traffic | 22 | system |
+| [`github`](github/) | `activity` | GitHub contributions heatmap, streaks, public repos/followers and recent public events | 24 | integration |
 | [`anim`](anim/) | `tree`, `snowman` | animated Christmas tree (blinking star, ornaments, snow) and a winking snowman | 22 | anim |
 
 Notes:
 
 - **`maximrock/net` is a desktop widget only.** The top bar keeps Noctalia's built-in `network` widget;
   this plugin draws the mono-ascii traffic card on the desktop instead.
-- Clicking a system card toggles between the **overview** and a **detailed breakdown**; clicking an
+- Clicking a card toggles the **overview** and a **detailed breakdown**; clicking an
   `anim` card cycles its style.
 - `gpu` and `system` require plugin API 46 (they enable GPU monitoring with
-  `noctalia.setGpuMonitoring`); `nixos` requires plugin API 24 for direct argv `noctalia.runAsync`
-  calls. Noctalia 5.6.0 supports API levels up to 56.
+  `noctalia.setGpuMonitoring`); `nixos` and `github` require plugin API 24 for direct argv
+  `noctalia.runAsync` calls. Noctalia 5.6.0 supports API levels up to 56.
+- **`maximrock/github` uses public GitHub data only** (no token or `gh`): the contribution calendar
+  is parsed from the public contributions page and profile/events come from the unauthenticated REST
+  API; results are cached in `pluginDataDir()/github-cache.json`.
 
 ## Screenshots
 
-Each card is shown at the default 260 px width. Clicking a system card toggles the detailed view
+Each card is shown at the default 260 px width. Clicking a card toggles the detailed view
 (for `net` the **overview** below switches to rate bars).
 
 | [`cpu`](cpu/) | [`ram`](ram/) | [`disk`](disk/) |
@@ -44,6 +48,12 @@ Each card is shown at the default 260 px width. Clicking a system card toggles t
 | ![CPU usage card](screenshots/cpu-overview.png) | ![RAM usage card](screenshots/ram-overview.png) | ![Disk usage card](screenshots/disk-overview.png) |
 | [`gpu`](gpu/) | [`system`](system/) | [`net`](net/) |
 | ![GPU usage card](screenshots/gpu-overview.png) | ![System telemetry card](screenshots/system-overview.png) | ![Network traffic card](screenshots/net-overview.png) |
+
+**Integrations** — [`github`](github/): public contribution heatmap and recent activity:
+
+| Overview | Detailed view |
+|---|---|
+| ![GitHub activity overview](screenshots/github-overview.png) | ![GitHub activity detailed view](screenshots/github-detail.png) |
 
 **Animations** — [`anim`](anim/): a blinking Christmas tree and a winking snowman, both with falling
 snow:
@@ -106,7 +116,7 @@ The flake exposes a Home Manager module that declares the repo as a **path sourc
 
   noctalia-mono-ascii = {
     enable = true;
-    # plugins = [ "cpu" "ram" "gpu" "system" "nixos" "net" "disk" "anim" ];  # default: all
+    # plugins = [ "cpu" "ram" "gpu" "system" "nixos" "net" "github" "disk" "anim" ];  # default: all
     settings = {
       cpu.update_ms = 1000;
       anim.fps = 12;
@@ -179,9 +189,10 @@ cy = 300.0
 | `justify` | string | `""` | Content justification: `start`, `center`, `end`, `space_between`, … |
 
 Per-plugin settings (`update_ms`, `show_temp`, `cores`, `path`, `interface`, `rows`, …) are listed in
-each plugin's [README](cpu/). `anim` has a smaller common set (`font`, `accent`, `transparency`,
-`width`, `radius`, `min_height`, `justify`) plus `fps`, `animate`, `snow`, `show_header`,
-`tree_style`, `snowman_style`.
+each plugin's [README](cpu/). `anim` and `github` have a smaller common set (`font`, `accent`,
+`transparency`, `width`, `radius`, `min_height`, `justify`): `anim` adds `fps`, `animate`, `snow`,
+`show_header`, `tree_style`, `snowman_style`; `github` adds `username`, `update_ms`, `graph_weeks`,
+`show_graph`, `show_events`, `show_profile`.
 
 ## Development
 

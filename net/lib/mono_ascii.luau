@@ -1,6 +1,6 @@
 --!nonstrict
 -- Общая библиотека рендера TUI-карточек в стиле mono-ascii
--- для виджетов Noctalia maximrock/{disk,ram,cpu,gpu,system,net,nixos}.
+-- для виджетов Noctalia maximrock/{disk,ram,cpu,gpu,system,net,nixos,github}.
 -- Читает единый конфиг: require("./config.luau") из той же папки.
 -- При наличии `noctalia.getConfig` накладывает пользовательские настройки поверх дефолтов.
 -- Требует плагин API 22 (require); Noctalia v5.6.0 поддерживает до API 56.
@@ -88,6 +88,8 @@ local ANIM_APPEARANCE_KEYS = {
   "font", "accent", "transparency",
   "width", "radius", "min_height", "justify",
 }
+-- плагины с уменьшенным набором appearance-ключей (без полос/glyphs)
+local COMPACT_APPEARANCE_PLUGINS = { anim = true, github = true }
 
 local function readUserConfig(name, section)
   if type(noctalia) ~= "table" or type(noctalia.getConfig) ~= "function" then
@@ -95,7 +97,7 @@ local function readUserConfig(name, section)
   end
   local keys = {}
   local seen = {}
-  local appKeys = name == "anim" and ANIM_APPEARANCE_KEYS or PLUGIN_APPEARANCE_KEYS
+  local appKeys = COMPACT_APPEARANCE_PLUGINS[name] and ANIM_APPEARANCE_KEYS or PLUGIN_APPEARANCE_KEYS
   for _, k in ipairs(appKeys) do
     keys[#keys + 1] = k
     seen[k] = true
@@ -178,6 +180,10 @@ local function applyUserConfig(style, user)
     handled.store_refresh_ms = true
     style.store_refresh_ms = clamp(toInt(user.store_refresh_ms, style.store_refresh_ms or 300000), 10000, 3600000)
   end
+  if user.graph_weeks ~= nil then
+    handled.graph_weeks = true
+    style.graph_weeks = clamp(toInt(user.graph_weeks, style.graph_weeks or 16), 8, 26)
+  end
   if user.fps ~= nil then
     handled.fps = true
     style.fps = clamp(toInt(user.fps, style.fps or 12), 1, 30)
@@ -187,6 +193,7 @@ local function applyUserConfig(style, user)
     "animate", "snow", "show_header", "show_temp", "show_freq", "show_load",
     "show_vram", "show_swap", "show_uptime", "show_net",
     "show_version", "show_kernel", "show_closure", "show_fs",
+    "show_graph", "show_events", "show_profile",
   }
   for _, k in ipairs(boolKeys) do
     if user[k] ~= nil then
@@ -195,7 +202,7 @@ local function applyUserConfig(style, user)
     end
   end
 
-  local stringKeys = { "model", "path", "disk_path", "interface" }
+  local stringKeys = { "model", "path", "disk_path", "interface", "username" }
   for _, k in ipairs(stringKeys) do
     if user[k] ~= nil then
       handled[k] = true
@@ -267,7 +274,29 @@ function M.widget(name)
   end
   -- наложить пользовательский конфиг, если доступен
   style = applyUserConfig(style, readUserConfig(name, section))
+  if name == "github" then
+    style.update_ms = clamp(style.update_ms, 180000, 300000)
+  end
   return style
+end
+
+-- Возвращает цвет с прозрачностью alpha (0..1): "primary/0.3" или "#rrggbbaa".
+function M.withAlpha(color, alpha)
+  local a = clamp(tonumber(alpha) or 1, 0, 1)
+  if color == "primary" then
+    return string.format("primary/%g", a)
+  end
+  if type(color) == "string" then
+    if #color == 7 and color:match("^#%x%x%x%x%x%x$") then
+      return string.format("%s%02x", color, math.floor(a * 255 + 0.5))
+    end
+    if #color == 9 and color:match("^#%x%x%x%x%x%x%x%x$") then
+      local base = (tonumber(color:sub(8, 9), 16) or 255) / 255
+      local byte = math.floor(base * a * 255 + 0.5)
+      return string.format("%s%02x", color:sub(1, 7), byte)
+    end
+  end
+  return color
 end
 
 -- перевод строки интерфейса (translations/<lang>.json); при отсутствии

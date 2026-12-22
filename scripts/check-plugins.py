@@ -428,7 +428,11 @@ def main() -> int:
                 keys.append(setting["key"])
 
         # runtime reads: appearance keys + section keys from shared/config.luau
-        app_keys = ANIM_APPEARANCE_KEYS if name == "anim" else PLUGIN_APPEARANCE_KEYS
+        app_keys = (
+            ANIM_APPEARANCE_KEYS
+            if name in ("anim", "github")
+            else PLUGIN_APPEARANCE_KEYS
+        )
         section_keys = config_sections.get(name, [])
         runtime_keys = list(dict.fromkeys(app_keys + section_keys))
         missing_runtime = sorted(set(keys) - set(runtime_keys))

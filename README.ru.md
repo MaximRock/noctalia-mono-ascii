@@ -4,8 +4,8 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 **Mono-ascii** desktop-виджеты для оболочки [Noctalia](https://github.com/noctalia-dev/noctalia):
-системные метрики и анимированный декор в виде моноширинных TUI-карточек — по мотивам
-[`zen-dix/mono-ascii`](https://github.com/zen-dix/mono-ascii).
+системные метрики, активность GitHub и анимированный декор в виде моноширинных TUI-карточек — по
+мотивам [`zen-dix/mono-ascii`](https://github.com/zen-dix/mono-ascii).
 
 > English version: [README.md](README.md).
 
@@ -24,21 +24,25 @@
 | [`system`](system/) | `usage` | сводка телеметрии: строки CPU / RAM / DSK / GPU / SWP + аптайм, load, сеть | 46 | system |
 | [`nixos`](nixos/) | `usage` | поколение NixOS, размер `/nix/store`, дата последней сборки, замыкание, занятость `/nix`, перезагрузка | 24 | system |
 | [`net`](net/) | `usage` | скорость скачивания / отдачи и накопленный трафик | 22 | system |
+| [`github`](github/) | `activity` | тепловая карта вкладов GitHub, серии, публичные репозитории/подписчики и последние события | 24 | integration |
 | [`anim`](anim/) | `tree`, `snowman` | анимированная ёлка (мигающая звезда, игрушки, снег) и подмигивающий снеговик | 22 | anim |
 
 Примечания:
 
 - **`maximrock/net` — только desktop-виджет.** В верхнем баре остаётся встроенный `network`;
   этот плагин рисует mono-ascii-карточку трафика на рабочем столе.
-- Клик по системной карточке переключает **обзор** ↔ **детальный вид**; клик по карточке `anim`
+- Клик по карточке переключает **обзор** ↔ **детальный вид**; клик по карточке `anim`
   меняет стиль.
 - `gpu` и `system` требуют plugin API 46 (включают мониторинг GPU через
-  `noctalia.setGpuMonitoring`); `nixos` требует plugin API 24 для argv-вызовов
+  `noctalia.setGpuMonitoring`); `nixos` и `github` требуют plugin API 24 для argv-вызовов
   `noctalia.runAsync`. Noctalia 5.6.0 поддерживает API до 56.
+- **`maximrock/github` использует только публичные данные GitHub** (без токена и `gh`): календарь
+  вкладов разбирается с публичной страницы contributions, профиль и события — из
+  неаутентифицированного REST API; результаты кэшируются в `pluginDataDir()/github-cache.json`.
 
 ## Скриншоты
 
-Все карточки показаны при ширине по умолчанию 260 px. Клик по системной карточке переключает
+Все карточки показаны при ширине по умолчанию 260 px. Клик по карточке переключает
 детальный вид (у `net` **обзор** ниже сменяется полосами скорости).
 
 | [`cpu`](cpu/) | [`ram`](ram/) | [`disk`](disk/) |
@@ -46,6 +50,12 @@
 | ![Карточка CPU](screenshots/cpu-overview.png) | ![Карточка RAM](screenshots/ram-overview.png) | ![Карточка диска](screenshots/disk-overview.png) |
 | [`gpu`](gpu/) | [`system`](system/) | [`net`](net/) |
 | ![Карточка GPU](screenshots/gpu-overview.png) | ![Карточка телеметрии](screenshots/system-overview.png) | ![Карточка сетевого трафика](screenshots/net-overview.png) |
+
+**Интеграции** — [`github`](github/): публичная тепловая карта вкладов и недавняя активность:
+
+| Обзор | Детальный вид |
+|---|---|
+| ![Обзор активности GitHub](screenshots/github-overview.png) | ![Детальный вид активности GitHub](screenshots/github-detail.png) |
 
 **Анимации** — [`anim`](anim/): ёлка с мигающей звездой и подмигивающий снеговик, у обоих идёт снег:
 
@@ -108,7 +118,7 @@ Path-источник для Noctalia read-only; правки `.luau` подхв
 
   noctalia-mono-ascii = {
     enable = true;
-    # plugins = [ "cpu" "ram" "gpu" "system" "nixos" "net" "disk" "anim" ];  # по умолчанию: все
+    # plugins = [ "cpu" "ram" "gpu" "system" "nixos" "net" "github" "disk" "anim" ];  # по умолчанию: все
     settings = {
       cpu.update_ms = 1000;
       anim.fps = 12;
@@ -181,9 +191,10 @@ cy = 300.0
 | `justify` | string | `""` | Выравнивание содержимого: `start`, `center`, `end`, `space_between`, … |
 
 Настройки конкретных плагинов (`update_ms`, `show_temp`, `cores`, `path`, `interface`, `rows`, …)
-перечислены в README каждого плагина. У `anim` общий набор меньше (`font`, `accent`, `transparency`,
-`width`, `radius`, `min_height`, `justify`) плюс `fps`, `animate`, `snow`, `show_header`,
-`tree_style`, `snowman_style`.
+перечислены в README каждого плагина. У `anim` и `github` общий набор меньше (`font`, `accent`,
+`transparency`, `width`, `radius`, `min_height`, `justify`): `anim` добавляет `fps`, `animate`,
+`snow`, `show_header`, `tree_style`, `snowman_style`; `github` — `username`, `update_ms`,
+`graph_weeks`, `show_graph`, `show_events`, `show_profile`.
 
 ## Разработка
 

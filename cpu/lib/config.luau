@@ -1,4 +1,4 @@
--- Единый источник правды настроек виджетов mono-ascii (disk/ram/cpu/gpu/system/net/nixos).
+-- Единый источник правды настроек виджетов mono-ascii (disk/ram/cpu/gpu/system/net/nixos/github).
 -- Аналог общего `mono_ascii_prefs` в zen-dix/mono-ascii.
 -- Правка этого файла перезагружает все загруженные виджеты (hot-reload модуля).
 -- Все комментарии — на русском; подписи виджетов ( английский uppercase ) — как в mono-ascii.
@@ -67,6 +67,14 @@ return {
     show_kernel = true,
     show_closure = true,
     show_fs = true,
+  },
+  github = {
+    username = "",             -- GitHub-логин; пусто = git config --global github.user
+    update_ms = 300000,        -- фоновое обновление раз в 5 мин (REST-лимит 60/ч без токена)
+    graph_weeks = 16,          -- недель в heatmap (8..26)
+    show_graph = true,
+    show_events = true,
+    show_profile = true,
   },
   net = {
     update_ms = 1000,          -- локальный расчёт по /proc/net/dev раз в секунду

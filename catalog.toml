@@ -74,6 +74,18 @@ tags = ["desktop", "system", "utility"]
 dependencies = []
 
 [[plugin]]
+id = "maximrock/github"
+name = "GitHub activity"
+version = "1.0.0"
+author = "maximrock"
+license = "MIT"
+icon = "brand-github"
+description = "GitHub contributions and recent public activity in a mono-ascii TUI desktop widget."
+plugin_api = 24
+tags = ["desktop", "integration", "utility"]
+dependencies = []
+
+[[plugin]]
 id = "maximrock/net"
 name = "Network traffic"
 version = "1.0.0"

@@ -1,0 +1,119 @@
+id = "maximrock/github"
+name = "GitHub activity"
+version = "1.0.0"
+plugin_api = 24
+author = "maximrock"
+license = "MIT"
+dependencies = []
+tags = ["desktop", "integration", "utility"]
+icon = "brand-github"
+description = "GitHub contributions and recent public activity in a mono-ascii TUI desktop widget."
+
+# Common appearance settings (compact set, like anim: no bars/glyphs)
+[[setting]]
+key = "font"
+type = "string"
+label_key = "font"
+description_key = "font_desc"
+default = "FiraCode Nerd Font Mono"
+
+[[setting]]
+key = "accent"
+type = "string"
+label_key = "accent"
+description_key = "accent_desc"
+default = "primary"
+
+[[setting]]
+key = "transparency"
+type = "int"
+label_key = "transparency"
+description_key = "transparency_desc"
+default = 30
+min = 0
+max = 100
+
+[[setting]]
+key = "width"
+type = "int"
+label_key = "width"
+description_key = "width_desc"
+default = 260
+min = 120
+max = 2000
+
+[[setting]]
+key = "radius"
+type = "int"
+label_key = "radius"
+description_key = "radius_desc"
+default = 16
+min = 0
+max = 128
+
+[[setting]]
+key = "min_height"
+type = "int"
+label_key = "min_height"
+description_key = "min_height_desc"
+default = 0
+min = 0
+max = 4000
+
+[[setting]]
+key = "justify"
+type = "string"
+label_key = "justify"
+description_key = "justify_desc"
+default = ""
+
+# GitHub-specific settings
+[[setting]]
+key = "username"
+type = "string"
+label_key = "username"
+description_key = "username_desc"
+default = ""
+
+[[setting]]
+key = "update_ms"
+type = "int"
+label_key = "update_ms"
+description_key = "update_ms_desc"
+default = 300000
+min = 180000
+max = 300000
+
+[[setting]]
+key = "graph_weeks"
+type = "int"
+label_key = "graph_weeks"
+description_key = "graph_weeks_desc"
+default = 16
+min = 8
+max = 26
+
+[[setting]]
+key = "show_graph"
+type = "bool"
+label_key = "show_graph"
+description_key = "show_graph_desc"
+default = true
+
+[[setting]]
+key = "show_events"
+type = "bool"
+label_key = "show_events"
+description_key = "show_events_desc"
+default = true
+
+[[setting]]
+key = "show_profile"
+type = "bool"
+label_key = "show_profile"
+description_key = "show_profile_desc"
+default = true
+
+[[desktop_widget]]
+id = "activity"
+entry = "desktop.luau"
