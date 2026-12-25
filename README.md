@@ -192,7 +192,7 @@ Per-plugin settings (`update_ms`, `show_temp`, `cores`, `path`, `interface`, `ro
 each plugin's [README](cpu/). `anim` and `github` have a smaller common set (`font`, `accent`,
 `transparency`, `width`, `radius`, `min_height`, `justify`): `anim` adds `fps`, `animate`, `snow`,
 `show_header`, `tree_style`, `snowman_style`; `github` adds `username`, `update_ms`, `graph_weeks`,
-`show_graph`, `show_events`, `show_profile`.
+`show_graph`, `show_events`, `show_profile`, `animate`, `fps`.
 
 ## Development
 

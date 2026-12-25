@@ -1,11 +1,13 @@
 --!nonstrict
 -- usage: TUI-карточка в стиле mono-ascii — GITHUB // ACTIVITY:
--- overview (вклады за сегодня/неделю, серия, heatmap, профиль и последнее событие)
+-- overview (вклады за сегодня/неделю, серия, heatmap 16 недель, профиль, событие, SYNCED)
 -- и detail по клику (TODAY/WEEK/MONTH/YEAR, STREAK, PROFILE, ACTIVITY, SYNCED).
+-- Анимация (animate/fps): пульс индикатора заголовка, волна по активным клеткам heatmap,
+-- тикер последних событий в футере и точки SYNCING.
 -- Публичные данные GitHub без токена: HTML-календарь + REST profile/events через curl
 -- (прямой argv в noctalia.runAsync, без shell). Кэш — pluginDataDir()/github-cache.json.
 -- Настройки — из lib/config.luau (копия shared/config.luau) (секция github + appearance).
--- Требует plugin_api 24 (argv-вариант noctalia.runAsync).
+-- Требует plugin_api 24 (argv-вариант noctalia.runAsync; frame tick доступен с API 18).
 
 local mono = require("./lib/mono_ascii.luau")
 local view = mono.widget("github")
@@ -23,8 +25,14 @@ local API_EVENTS_FMT = "https://api.github.com/users/%s/events/public?per_page=1
 local HTML_CONTRIB_FMT = "https://github.com/users/%s/contributions"
 local ACCEPT_JSON = "Accept: application/vnd.github+json"
 local ACCEPT_HTML = "Accept-Language: en"
+local DEFAULT_FPS = 4
+local MAX_DT_MS = 1000
+local TICKER_SECONDS = 4
+local PULSE_ALPHAS = { 1.0, 0.8, 0.6, 0.45, 0.6, 0.8 }
 
 local mode = 0
+local frame = 0
+local frameTimer = 0
 
 local data = {
   login = nil,
@@ -68,6 +76,18 @@ end
 local function toInt(v, def)
   if type(v) ~= "number" then return def end
   return math.floor(v + 0.5)
+end
+
+local function getFPS()
+  return clamp(toInt(view.fps, DEFAULT_FPS), 1, 30)
+end
+
+local function isAnimated()
+  return view.animate ~= false
+end
+
+local function frameSeconds()
+  return math.floor(frame / math.max(1, getFPS()))
 end
 
 local function nowMs()
@@ -453,7 +473,42 @@ local function tagText()
   return "@" .. mono.format.fit(resolvedLogin, maxChars)
 end
 
+local function pulseFill()
+  if not isAnimated() then return nil end
+  local alpha = PULSE_ALPHAS[(frame % #PULSE_ALPHAS) + 1]
+  if alpha >= 0.99 then return view.accent end
+  return mono.withAlpha(view.accent, alpha)
+end
+
+local function eventMarker()
+  if isAnimated() and frameSeconds() % 2 == 1 then return "▹" end
+  return "▸"
+end
+
+local function syncedText()
+  if data.fetchedAt then
+    return ageShort(math.max(0, nowSec() - data.fetchedAt)) .. " " .. mono.tr("ago")
+  end
+  return "..."
+end
+
+local function overviewEvent()
+  if type(data.events) ~= "table" or #data.events == 0 then return nil end
+  local count = #data.events
+  if count > 5 then count = 5 end
+  local idx = 1
+  if isAnimated() then
+    local ticks = math.max(1, getFPS() * TICKER_SECONDS)
+    idx = (math.floor(frame / ticks) % count) + 1
+  end
+  return data.events[idx]
+end
+
 local function header()
+  local fill = pulseFill()
+  if fill ~= nil then
+    return mono.header(view, mono.tr("title"), tagText(), { fill = fill })
+  end
   return mono.header(view, mono.tr("title"), tagText())
 end
 
@@ -494,14 +549,22 @@ local function heatmapColumn(stats)
   end
   if cellW < 2 then cellW = 2 end
   local cellH = 7
+  local animated = isAnimated()
+  local waveOffset = frame % weeks
 
-  local fills = {
-    [0] = "outline_variant/0.25",
-    [1] = mono.withAlpha(view.accent, 0.30),
-    [2] = mono.withAlpha(view.accent, 0.55),
-    [3] = mono.withAlpha(view.accent, 0.78),
-    [4] = view.accent,
-  }
+  local baseAlpha = { [0] = 0, [1] = 0.30, [2] = 0.55, [3] = 0.78, [4] = 1.0 }
+  local fills, waveFills = {}, {}
+  for lvl = 0, 4 do
+    if lvl == 0 then
+      fills[0] = "outline_variant/0.25"
+      waveFills[0] = fills[0]
+    else
+      local a = baseAlpha[lvl]
+      fills[lvl] = a >= 0.99 and view.accent or mono.withAlpha(view.accent, a)
+      local boosted = math.min(1, a + 0.22)
+      waveFills[lvl] = boosted >= 0.99 and view.accent or mono.withAlpha(view.accent, boosted)
+    end
+  end
 
   local today = stats.today
   local currentWeekStart = today - ((today + 4) % 7)
@@ -516,11 +579,12 @@ local function heatmapColumn(stats)
       if dayNum <= today and stats.levelsByDay[dayNum] ~= nil then
         level = clamp(stats.levelsByDay[dayNum], 0, 4)
       end
+      local boosted = animated and ((col + row) % weeks == waveOffset)
       boxes[col + 1] = ui.box({
         width = cellW,
         height = cellH,
         radius = 2,
-        fill = fills[level],
+        fill = boosted and waveFills[level] or fills[level],
       })
     end
     rows[row + 1] = ui.row({
@@ -542,9 +606,13 @@ local function renderSetup()
 end
 
 local function renderLoading()
+  local dots = "..."
+  if isAnimated() then
+    dots = string.rep(".", (frameSeconds() % 3) + 1)
+  end
   desktopWidget.render(card({
     header(),
-    label({ text = mono.tr("syncing"), fontSize = 12, fontWeight = "bold", color = "on_surface_variant" }),
+    label({ text = mono.tr("syncing") .. " " .. dots, fontSize = 12, fontWeight = "bold", color = "on_surface_variant" }),
   }))
 end
 
@@ -605,14 +673,18 @@ local function overviewChildren(stats)
     table.insert(children, footerLine(string.format("%s %d", mono.tr("year_label"), stats.year)))
   end
 
-  if view.show_events and type(data.events) == "table" and #data.events > 0 then
-    local ev = data.events[1]
-    local evName = ev.t == "PushEvent" and mono.tr("pushed_label") or eventLabel(ev.t)
-    local age = ev.at and ageShort(math.max(0, nowSec() - ev.at)) or "?"
-    table.insert(children, footerLine(string.format(
-      "%s %s · %s %s",
-      evName, mono.format.fit(ev.r, 20), age, mono.tr("ago"))))
+  if view.show_events then
+    local ev = overviewEvent()
+    if ev ~= nil then
+      local evName = ev.t == "PushEvent" and mono.tr("pushed_label") or eventLabel(ev.t)
+      local age = ev.at and ageShort(math.max(0, nowSec() - ev.at)) or "?"
+      table.insert(children, footerLine(string.format(
+        "%s %s %s · %s %s",
+        eventMarker(), evName, mono.format.fit(ev.r, 20), age, mono.tr("ago"))))
+    end
   end
+
+  table.insert(children, footerLine(string.format("%s %s", mono.tr("synced_label"), syncedText())))
 
   if data.rateLimited then
     table.insert(children, footerLine(mono.tr("rate_limited"), view.accent, true))
@@ -676,11 +748,12 @@ local function detailChildren(stats)
         }))
       else
         local shown = 0
+        local marker = eventMarker()
         for i = 1, #data.events do
           if shown >= 3 then break end
           local ev = data.events[i]
           local age = ev.at and ageShort(math.max(0, nowSec() - ev.at)) or "?"
-          local left = (shown == 0 and "▸ " or "  ") .. eventLabel(ev.t)
+          local left = (shown == 0 and (marker .. " ") or "  ") .. eventLabel(ev.t)
           local right = string.format("%s · %s", mono.format.fit(ev.r, 18), age)
           table.insert(children, compactRow(left, right, shown == 0 and view.accent or "on_surface_variant"))
           shown = shown + 1
@@ -694,11 +767,7 @@ local function detailChildren(stats)
     end
   end
 
-  local synced = "..."
-  if data.fetchedAt then
-    synced = ageShort(math.max(0, nowSec() - data.fetchedAt)) .. " " .. mono.tr("ago")
-  end
-  table.insert(children, compactRow("  " .. mono.tr("synced_label"), synced, "on_surface_variant"))
+  table.insert(children, compactRow("  " .. mono.tr("synced_label"), syncedText(), "on_surface_variant"))
 
   return children
 end
@@ -925,14 +994,30 @@ local function ensureUsername()
   end
 end
 
+function onFrameTick(deltaMs)
+  if not isAnimated() then return end
+  local dt = tonumber(deltaMs) or 0
+  if dt > MAX_DT_MS then dt = MAX_DT_MS end
+  frameTimer = frameTimer + dt
+  local frameMs = 1000 / getFPS()
+  local steps = math.floor(frameTimer / frameMs)
+  if steps <= 0 then return end
+  frameTimer = frameTimer - steps * frameMs
+  frame = frame + steps
+  render()
+end
+
 function onCardClick()
   mode = 1 - mode
   render()
 end
 
 function update()
-  local updateMs = clamp(toInt(view.update_ms, 300000), UPDATE_MIN_MS, UPDATE_MAX_MS)
+  local updateMs = clamp(toInt(view.update_ms, 180000), UPDATE_MIN_MS, UPDATE_MAX_MS)
   noctalia.setUpdateInterval(updateMs)
+  if isAnimated() then
+    desktopWidget.setNeedsFrameTick(true)
+  end
   ensureUsername()
   if usernameResolved and resolvedLogin ~= nil then
     loadCacheForLogin(resolvedLogin)

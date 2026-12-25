@@ -80,7 +80,7 @@ key = "update_ms"
 type = "int"
 label_key = "update_ms"
 description_key = "update_ms_desc"
-default = 300000
+default = 180000
 min = 180000
 max = 300000
 
@@ -113,6 +113,22 @@ type = "bool"
 label_key = "show_profile"
 description_key = "show_profile_desc"
 default = true
+
+[[setting]]
+key = "animate"
+type = "bool"
+label_key = "animate"
+description_key = "animate_desc"
+default = true
+
+[[setting]]
+key = "fps"
+type = "int"
+label_key = "fps"
+description_key = "fps_desc"
+default = 4
+min = 1
+max = 30
 
 [[desktop_widget]]
 id = "activity"

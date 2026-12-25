@@ -70,11 +70,13 @@ return {
   },
   github = {
     username = "",             -- GitHub-логин; пусто = git config --global github.user
-    update_ms = 300000,        -- фоновое обновление раз в 5 мин (REST-лимит 60/ч без токена)
+    update_ms = 180000,        -- фоновое обновление раз в 3 мин (40 REST/ч из лимита 60 без токена)
     graph_weeks = 16,          -- недель в heatmap (8..26)
     show_graph = true,
     show_events = true,
     show_profile = true,
+    animate = true,            -- пульс заголовка, волна heatmap, тикер событий
+    fps = 4,                   -- частота кадров анимации (1..30)
   },
   net = {
     update_ms = 1000,          -- локальный расчёт по /proc/net/dev раз в секунду

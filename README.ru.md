@@ -194,7 +194,7 @@ cy = 300.0
 перечислены в README каждого плагина. У `anim` и `github` общий набор меньше (`font`, `accent`,
 `transparency`, `width`, `radius`, `min_height`, `justify`): `anim` добавляет `fps`, `animate`,
 `snow`, `show_header`, `tree_style`, `snowman_style`; `github` — `username`, `update_ms`,
-`graph_weeks`, `show_graph`, `show_events`, `show_profile`.
+`graph_weeks`, `show_graph`, `show_events`, `show_profile`, `animate`, `fps`.
 
 ## Разработка
 

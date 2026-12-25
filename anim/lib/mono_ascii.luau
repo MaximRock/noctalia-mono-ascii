@@ -334,11 +334,12 @@ function M.card(style, children)
   return ui.column(props, children)
 end
 
-function M.header(style, title, tag)
+function M.header(style, title, tag, opts)
   local bracketColor = "on_surface_variant"
   local contentW = style.width - BORDER_W
+  local indicatorFill = type(opts) == "table" and opts.fill or style.accent
   return ui.row({ width = contentW, gap = 4, align = "center" }, {
-    ui.box({ width = 3, height = 12, radius = 1, fill = style.accent }),
+    ui.box({ width = 3, height = 12, radius = 1, fill = indicatorFill }),
     label({ text = "[", fontSize = 11, fontWeight = "bold", color = bracketColor }),
     label({ text = title, fontSize = 11, fontWeight = "bold", color = style.accent }),
     label({ text = "]", fontSize = 11, fontWeight = "bold", color = bracketColor }),

@@ -16,8 +16,11 @@ heatmap, public repositories/followers and recent public events — without a to
 - `STREAK` — current streak (ending today or yesterday) and best streak over the year
 - contribution heatmap for the last `graph_weeks` weeks (7 rows, Sunday–Saturday), colored by
   contribution level with the theme accent
-- footer — year total, public repos, followers and the latest public event (`PUSHED …`,
-  `STAR …`, `PR …`, …) with its age
+- footer — year total, public repos, followers, the latest public event (`PUSHED …`,
+  `STAR …`, `PR …`, …) with its age, and `SYNCED` (age of the last successful refresh)
+- with `animate = true` (default): the header indicator pulses, a diagonal highlight wave runs
+  across active heatmap cells, every 4 seconds the footer cycles through the 5 latest events, and
+  the `SYNCING` dots animate while loading (`animate = false` renders a static card)
 
 ## Detailed view
 
@@ -25,8 +28,8 @@ heatmap, public repositories/followers and recent public events — without a to
 - `MONTH` — best day count; `STREAK` — current and best streaks
 - `PROFILE` — public repositories and followers
 - `ACTIVITY` — the three latest public events (`PUSH`, `PR`, `ISSUE`, `REVIEW`, `RELEASE`, `STAR`, …)
-  with repository name and age
-- `SYNCED` — age of the last successful refresh
+  with repository name and age; the leading marker blinks while animation is enabled
+- `SYNCED` — age of the last successful refresh (updated every animation frame)
 
 ## Data sources and caching
 
@@ -42,7 +45,7 @@ result is cached in `pluginDataDir()/github-cache.json` and shown immediately on
 if a refresh fails, cached data stays on screen with a `STALE` / `OFFLINE` indicator.
 
 The unauthenticated REST API allows 60 requests per hour; the card makes 2 REST requests per
-refresh, so the default 5-minute interval uses 24 requests per hour. On HTTP 403/429 the plugin
+refresh, so the default 3-minute interval uses 40 requests per hour. On HTTP 403/429 the plugin
 backs off for 15 minutes. When `username` is empty, the plugin tries
 `git config --global github.user`; otherwise the card shows `SET USERNAME`. Unknown logins show
 `USER NOT FOUND`; if the contribution page markup changes, profile and events keep working and the
@@ -56,22 +59,26 @@ Common appearance settings (`font`, `accent`, `transparency`, `width`, `radius`,
 | Key | Type | Default | Description |
 |---|---|---|---|
 | `username` | string | `""` | GitHub login; empty tries `git config --global github.user`. |
-| `update_ms` | int 180000..300000 | `300000` | Background refresh interval in ms (minimum 3 min to respect the 60 req/h API limit). |
+| `update_ms` | int 180000..300000 | `180000` | Background refresh interval in ms (default 3 min = 40 of 60 req/h API limit). |
 | `graph_weeks` | int 8..26 | `16` | Number of weeks shown in the contribution heatmap. |
 | `show_graph` | bool | `true` | Show the contribution heatmap in the overview. |
 | `show_events` | bool | `true` | Show the latest event in the overview and recent activity in the detailed view. |
 | `show_profile` | bool | `true` | Show public repositories and followers. |
+| `animate` | bool | `true` | Animate the header pulse, heatmap wave, event ticker and `SYNCING` dots. |
+| `fps` | int 1..30 | `4` | Animation frame rate. |
 
 ## Example
 
 ```toml
 [plugin_settings."maximrock/github"]
 username = "octocat"
-update_ms = 300000
+update_ms = 180000
 graph_weeks = 16
 show_graph = true
 show_events = true
 show_profile = true
+animate = true
+fps = 4
 ```
 
 ```toml
