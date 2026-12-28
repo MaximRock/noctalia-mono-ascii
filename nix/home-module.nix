@@ -3,7 +3,7 @@
 # `source` is the path to the repository root (passed by flake.nix via
 # `self.outPath`). It becomes a Noctalia `path` plugin source, so Noctalia
 # discovers the plugin directories (cpu/, disk/, ram/, gpu/, system/, nixos/,
-# net/, github/, anim/) directly from the Nix store.
+# net/, github/, anim/, clock/) directly from the Nix store.
 { source }:
 { config, lib, ... }:
 let
@@ -18,6 +18,7 @@ let
     "nixos"
     "net"
     "github"
+    "clock"
     "anim"
   ];
 

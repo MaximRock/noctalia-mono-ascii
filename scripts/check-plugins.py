@@ -430,7 +430,7 @@ def main() -> int:
         # runtime reads: appearance keys + section keys from shared/config.luau
         app_keys = (
             ANIM_APPEARANCE_KEYS
-            if name in ("anim", "github")
+            if name in ("anim", "github", "clock")
             else PLUGIN_APPEARANCE_KEYS
         )
         section_keys = config_sections.get(name, [])

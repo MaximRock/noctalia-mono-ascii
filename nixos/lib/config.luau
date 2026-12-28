@@ -1,4 +1,4 @@
--- Единый источник правды настроек виджетов mono-ascii (disk/ram/cpu/gpu/system/net/nixos/github).
+-- Единый источник правды настроек виджетов mono-ascii (disk/ram/cpu/gpu/system/net/nixos/github/clock).
 -- Аналог общего `mono_ascii_prefs` в zen-dix/mono-ascii.
 -- Правка этого файла перезагружает все загруженные виджеты (hot-reload модуля).
 -- Все комментарии — на русском; подписи виджетов ( английский uppercase ) — как в mono-ascii.
@@ -81,6 +81,12 @@ return {
   net = {
     update_ms = 1000,          -- локальный расчёт по /proc/net/dev раз в секунду
     interface = "",            -- "" = авто: интерфейс с максимальным трафиком (без lo)
+  },
+  clock = {
+    show_date = true,
+    show_seconds = false,
+    use_24h = true,
+    animate = true,
   },
   anim = {
     fps = 4,                   -- 12 кадров при 4 fps = спокойный цикл 3 с

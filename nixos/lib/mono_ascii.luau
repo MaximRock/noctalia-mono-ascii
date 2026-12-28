@@ -1,6 +1,6 @@
 --!nonstrict
 -- Общая библиотека рендера TUI-карточек в стиле mono-ascii
--- для виджетов Noctalia maximrock/{disk,ram,cpu,gpu,system,net,nixos,github}.
+-- для виджетов Noctalia maximrock/{disk,ram,cpu,gpu,system,net,nixos,github,clock}.
 -- Читает единый конфиг: require("./config.luau") из той же папки.
 -- При наличии `noctalia.getConfig` накладывает пользовательские настройки поверх дефолтов.
 -- Требует плагин API 22 (require); Noctalia v5.6.0 поддерживает до API 56.
@@ -89,7 +89,7 @@ local ANIM_APPEARANCE_KEYS = {
   "width", "radius", "min_height", "justify",
 }
 -- плагины с уменьшенным набором appearance-ключей (без полос/glyphs)
-local COMPACT_APPEARANCE_PLUGINS = { anim = true, github = true }
+local COMPACT_APPEARANCE_PLUGINS = { anim = true, github = true, clock = true }
 
 local function readUserConfig(name, section)
   if type(noctalia) ~= "table" or type(noctalia.getConfig) ~= "function" then
@@ -194,6 +194,7 @@ local function applyUserConfig(style, user)
     "show_vram", "show_swap", "show_uptime", "show_net",
     "show_version", "show_kernel", "show_closure", "show_fs",
     "show_graph", "show_events", "show_profile",
+    "show_date", "show_seconds", "use_24h",
   }
   for _, k in ipairs(boolKeys) do
     if user[k] ~= nil then

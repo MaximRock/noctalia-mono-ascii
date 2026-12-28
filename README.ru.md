@@ -4,7 +4,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 **Mono-ascii** desktop-виджеты для оболочки [Noctalia](https://github.com/noctalia-dev/noctalia):
-системные метрики, активность GitHub и анимированный декор в виде моноширинных TUI-карточек — по
+системные метрики, активность GitHub, часы-«линейка дня» и анимированный декор в виде моноширинных TUI-карточек — по
 мотивам [`zen-dix/mono-ascii`](https://github.com/zen-dix/mono-ascii).
 
 > English version: [README.md](README.md).
@@ -25,6 +25,7 @@
 | [`nixos`](nixos/) | `usage` | поколение NixOS, размер `/nix/store`, дата последней сборки, замыкание, занятость `/nix`, перезагрузка | 24 | system |
 | [`net`](net/) | `usage` | скорость скачивания / отдачи и накопленный трафик | 22 | system |
 | [`github`](github/) | `activity` | тепловая карта вкладов GitHub, серии, публичные репозитории/подписчики и последние события | 24 | integration |
+| [`clock`](clock/) | `time` | крупное время, линейка суток на 24 часа и линейка текущего часа, дата и остаток до полуночи | 22 | info |
 | [`anim`](anim/) | `tree`, `snowman` | анимированная ёлка (мигающая звезда, игрушки, снег) и подмигивающий снеговик | 22 | anim |
 
 Примечания:
@@ -32,7 +33,7 @@
 - **`maximrock/net` — только desktop-виджет.** В верхнем баре остаётся встроенный `network`;
   этот плагин рисует mono-ascii-карточку трафика на рабочем столе.
 - Клик по карточке переключает **обзор** ↔ **детальный вид**; клик по карточке `anim`
-  меняет стиль.
+  меняет стиль. Карточка `clock` информационная, клик ничего не делает.
 - `gpu` и `system` требуют plugin API 46 (включают мониторинг GPU через
   `noctalia.setGpuMonitoring`); `nixos` и `github` требуют plugin API 24 для argv-вызовов
   `noctalia.runAsync`. Noctalia 5.6.0 поддерживает API до 56.
@@ -56,6 +57,12 @@
 | Обзор | Детальный вид |
 |---|---|
 | ![Обзор активности GitHub](screenshots/github-overview.png) | ![Детальный вид активности GitHub](screenshots/github-detail.png) |
+
+**Информация** — [`clock`](clock/): часы-«линейка дня» с символьными линейками суток и текущего часа:
+
+| Обзор |
+|---|
+| ![Карточка часов-линейки](screenshots/clock-overview.png) |
 
 **Анимации** — [`anim`](anim/): ёлка с мигающей звездой и подмигивающий снеговик, у обоих идёт снег:
 
@@ -118,7 +125,7 @@ Path-источник для Noctalia read-only; правки `.luau` подхв
 
   noctalia-mono-ascii = {
     enable = true;
-    # plugins = [ "cpu" "ram" "gpu" "system" "nixos" "net" "github" "disk" "anim" ];  # по умолчанию: все
+    # plugins = [ "cpu" "ram" "gpu" "system" "nixos" "net" "github" "clock" "disk" "anim" ];  # по умолчанию: все
     settings = {
       cpu.update_ms = 1000;
       anim.fps = 12;
@@ -191,10 +198,11 @@ cy = 300.0
 | `justify` | string | `""` | Выравнивание содержимого: `start`, `center`, `end`, `space_between`, … |
 
 Настройки конкретных плагинов (`update_ms`, `show_temp`, `cores`, `path`, `interface`, `rows`, …)
-перечислены в README каждого плагина. У `anim` и `github` общий набор меньше (`font`, `accent`,
-`transparency`, `width`, `radius`, `min_height`, `justify`): `anim` добавляет `fps`, `animate`,
-`snow`, `show_header`, `tree_style`, `snowman_style`; `github` — `username`, `update_ms`,
-`graph_weeks`, `show_graph`, `show_events`, `show_profile`, `animate`, `fps`.
+перечислены в README каждого плагина. У `anim`, `github` и `clock` общий набор меньше (`font`,
+`accent`, `transparency`, `width`, `radius`, `min_height`, `justify`): `anim` добавляет `fps`,
+`animate`, `snow`, `show_header`, `tree_style`, `snowman_style`; `github` — `username`, `update_ms`,
+`graph_weeks`, `show_graph`, `show_events`, `show_profile`, `animate`, `fps`; `clock` — `show_date`,
+`show_seconds`, `use_24h`, `animate`.
 
 ## Разработка
 

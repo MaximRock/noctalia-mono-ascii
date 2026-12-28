@@ -4,7 +4,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 **Mono-ascii** desktop widgets for the [Noctalia](https://github.com/noctalia-dev/noctalia) shell: system
-metrics, GitHub activity and animated decorations rendered as monospaced, TUI-style cards — in the
+metrics, GitHub activity, a day-ruler clock and animated decorations rendered as monospaced, TUI-style cards — in the
 spirit of [`zen-dix/mono-ascii`](https://github.com/zen-dix/mono-ascii).
 
 All plugins are **desktop widgets** built from Noctalia's declarative `ui.*` trees. Every plugin ships
@@ -23,6 +23,7 @@ Noctalia's language.
 | [`nixos`](nixos/) | `usage` | NixOS generation, `/nix/store` size, last rebuild date, closure, `/nix` usage, reboot pending | 24 | system |
 | [`net`](net/) | `usage` | download / upload speed and cumulative traffic | 22 | system |
 | [`github`](github/) | `activity` | GitHub contributions heatmap, streaks, public repos/followers and recent public events | 24 | integration |
+| [`clock`](clock/) | `time` | large time with a 24-hour day ruler and current-hour ruler, date and countdown to midnight | 22 | info |
 | [`anim`](anim/) | `tree`, `snowman` | animated Christmas tree (blinking star, ornaments, snow) and a winking snowman | 22 | anim |
 
 Notes:
@@ -30,7 +31,7 @@ Notes:
 - **`maximrock/net` is a desktop widget only.** The top bar keeps Noctalia's built-in `network` widget;
   this plugin draws the mono-ascii traffic card on the desktop instead.
 - Clicking a card toggles the **overview** and a **detailed breakdown**; clicking an
-  `anim` card cycles its style.
+  `anim` card cycles its style. The `clock` card is informational and has no click action.
 - `gpu` and `system` require plugin API 46 (they enable GPU monitoring with
   `noctalia.setGpuMonitoring`); `nixos` and `github` require plugin API 24 for direct argv
   `noctalia.runAsync` calls. Noctalia 5.6.0 supports API levels up to 56.
@@ -54,6 +55,12 @@ Each card is shown at the default 260 px width. Clicking a card toggles the deta
 | Overview | Detailed view |
 |---|---|
 | ![GitHub activity overview](screenshots/github-overview.png) | ![GitHub activity detailed view](screenshots/github-detail.png) |
+
+**Info** — [`clock`](clock/): day-ruler clock with 24-hour and current-hour character-cell bars:
+
+| Overview |
+|---|
+| ![Day-ruler clock card](screenshots/clock-overview.png) |
 
 **Animations** — [`anim`](anim/): a blinking Christmas tree and a winking snowman, both with falling
 snow:
@@ -116,7 +123,7 @@ The flake exposes a Home Manager module that declares the repo as a **path sourc
 
   noctalia-mono-ascii = {
     enable = true;
-    # plugins = [ "cpu" "ram" "gpu" "system" "nixos" "net" "github" "disk" "anim" ];  # default: all
+    # plugins = [ "cpu" "ram" "gpu" "system" "nixos" "net" "github" "clock" "disk" "anim" ];  # default: all
     settings = {
       cpu.update_ms = 1000;
       anim.fps = 12;
@@ -189,10 +196,11 @@ cy = 300.0
 | `justify` | string | `""` | Content justification: `start`, `center`, `end`, `space_between`, … |
 
 Per-plugin settings (`update_ms`, `show_temp`, `cores`, `path`, `interface`, `rows`, …) are listed in
-each plugin's [README](cpu/). `anim` and `github` have a smaller common set (`font`, `accent`,
+each plugin's [README](cpu/). `anim`, `github` and `clock` have a smaller common set (`font`, `accent`,
 `transparency`, `width`, `radius`, `min_height`, `justify`): `anim` adds `fps`, `animate`, `snow`,
 `show_header`, `tree_style`, `snowman_style`; `github` adds `username`, `update_ms`, `graph_weeks`,
-`show_graph`, `show_events`, `show_profile`, `animate`, `fps`.
+`show_graph`, `show_events`, `show_profile`, `animate`, `fps`; `clock` adds `show_date`,
+`show_seconds`, `use_24h`, `animate`.
 
 ## Development
 
