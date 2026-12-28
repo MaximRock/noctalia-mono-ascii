@@ -23,7 +23,7 @@ Noctalia's language.
 | [`nixos`](nixos/) | `usage` | NixOS generation, `/nix/store` size, last rebuild date, closure, `/nix` usage, reboot pending | 24 | system |
 | [`net`](net/) | `usage` | download / upload speed and cumulative traffic | 22 | system |
 | [`github`](github/) | `activity` | GitHub contributions heatmap, streaks, public repos/followers and recent public events | 24 | integration |
-| [`clock`](clock/) | `time` | large time with a 24-hour day ruler and current-hour ruler, date and countdown to midnight | 22 | info |
+| [`clock`](clock/) | `time` | large time with an animated 24-hour day ruler and current-hour ruler, date and countdown to midnight | 22 | info |
 | [`anim`](anim/) | `tree`, `snowman` | animated Christmas tree (blinking star, ornaments, snow) and a winking snowman | 22 | anim |
 
 Notes:

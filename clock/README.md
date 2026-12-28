@@ -27,6 +27,11 @@ current hour, with the exact time above and the date and countdown to midnight b
 - footer — `DD.MM.YYYY · HH:MM LEFT` (time until midnight); with `show_date = false` only the
   countdown is shown
 
+With `animate = true` a soft accent wave (`accent` at 45% opacity) travels through the elapsed cells
+of both bars, one cell per second, wrapping at the current marker; the current hour/2-minute marker
+pulses between full accent and 55% accent, and the colon blinks in the same second tick. With
+`animate = false` all three stay static.
+
 The bars use the `blocks` glyph bank (`█` / `░`). The card updates on second boundaries
 (`desktopWidget.setWantsSecondTicks(true)`), so the clock stays in sync and the colon blinks
 without frame-tick overhead.

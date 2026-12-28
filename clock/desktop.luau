@@ -95,19 +95,42 @@ local function timeRow(t)
   return ui.row({ width = CONTENT_W, gap = 0, align = "end" }, children)
 end
 
-local function barRow(caption, totalCells, past, fill, empty)
-  local future = totalCells - past - 1
-  if future < 0 then future = 0 end
+local function barRow(caption, totalCells, past, fill, empty, sec)
+  local animated = view.animate ~= false
+  local markerColor = view.accent
+  if animated and (sec % 2 == 1) then
+    markerColor = mono.withAlpha(view.accent, 0.55)
+  end
+  local waveColor = mono.withAlpha(view.accent, 0.45)
+  local waveIndex = nil
+  if animated and past > 0 then
+    waveIndex = (sec % past) + 1
+  end
 
-  local runs = {}
-  local function run(text, color)
-    if text ~= "" then
-      runs[#runs + 1] = label({ text = text, fontSize = BAR_FONT_SIZE, color = color })
+  local cells = {}
+  local function addCell(ch, color)
+    local last = cells[#cells]
+    if last ~= nil and last.color == color then
+      last.text = last.text .. ch
+    else
+      cells[#cells + 1] = { text = ch, color = color }
     end
   end
-  run(string.rep(fill, past), "on_surface")
-  run(fill, view.accent)
-  run(string.rep(empty, future), "on_surface_variant/0.3")
+
+  for i = 1, totalCells do
+    if i <= past then
+      addCell(fill, i == waveIndex and waveColor or "on_surface")
+    elseif i == past + 1 then
+      addCell(fill, markerColor)
+    else
+      addCell(empty, "on_surface_variant/0.3")
+    end
+  end
+
+  local runs = {}
+  for _, cell in ipairs(cells) do
+    runs[#runs + 1] = label({ text = cell.text, fontSize = BAR_FONT_SIZE, color = cell.color })
+  end
 
   return ui.row({ width = CONTENT_W, gap = 6, align = "center" }, {
     label({
@@ -139,7 +162,7 @@ end
 
 local function render()
   local t = nowParts()
-  local h, m = timeParts(t)
+  local h, m, s = timeParts(t)
 
   local glyphs = type(view.glyphs) == "table" and view.glyphs or {}
   local fill = type(glyphs.fill) == "string" and glyphs.fill ~= "" and glyphs.fill or "█"
@@ -148,8 +171,8 @@ local function render()
   desktopWidget.render(mono.card(view, {
     mono.header(view, mono.tr("title"), weekdayLabel(t.wday)),
     timeRow(t),
-    barRow(mono.tr("day_word"), DAY_CELLS, h, fill, empty),
-    barRow(mono.tr("hour_word"), HOUR_CELLS, math.floor(m / 2), fill, empty),
+    barRow(mono.tr("day_word"), DAY_CELLS, h, fill, empty, s),
+    barRow(mono.tr("hour_word"), HOUR_CELLS, math.floor(m / 2), fill, empty, s),
     label({
       text = mono.format.fit(footerText(t), 38),
       fontSize = FOOTER_FONT_SIZE,
