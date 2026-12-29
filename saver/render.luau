@@ -216,7 +216,7 @@ local function footerNodes(view, data, h, m, s, sizes, contentW, showStats, mode
       footLabel(right),
     })
   end
-  local sepText = string.rep("─", math.max(8, math.floor(contentW / (sizes.footerPx * 0.62))))
+  local sepText = string.rep("─", math.max(8, math.floor(contentW / (sizes.footerPx * model.CHAR_EM))))
   local sepRow = ui.row({ width = contentW, justify = "center" }, {
     label(view, { text = sepText, fontSize = sizes.footerPx, color = "on_surface_variant/0.3" }),
   })
@@ -247,7 +247,7 @@ function M.tree(view, mode, data)
   local sepRow, footerRow = footerNodes(view, info, h, m, s, sizes, contentW, showStats, mode)
 
   if isCard then
-    return mono.card(view, {
+    local inner = ui.column({ width = contentW, align = "start", gap = sizes.cardGap }, {
       mono.header(view, mono.tr("card_title"), dateTag),
       clock,
       dayBlock,
@@ -255,6 +255,7 @@ function M.tree(view, mode, data)
       sepRow,
       footerRow,
     })
+    return mono.card(view, { inner })
   end
 
   local header = ui.row({ width = contentW, align = "center", justify = "space_between" }, {

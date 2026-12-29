@@ -35,7 +35,7 @@ or both.
 - Footer: `NIXOS <gen> · UP <uptime> · CPU <n>% · RAM <n.n>G · NET <rate>` on the left and
   `MIDNIGHT IN HH:MM` on the right; `show_stats = false` hides the left part.
 - Fullscreen saver adds the bottom hint `▌ move pointer or press any key to wake`.
-- The card is wider than the other cards by default (`width = 560`, about 460 px tall);
+- The card is wider than the other cards by default (`width = 560`, about 464 px tall);
   the saver scales its fonts from the output height/width. The card has no click action.
 
 ### Animation

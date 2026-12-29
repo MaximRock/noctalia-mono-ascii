@@ -7,6 +7,9 @@ local M = {}
 M.DAY_CELLS = 72
 M.HOUR_CELLS = 60
 M.DIGIT_ROWS = 7
+-- Actual advance of FiraCode Nerd Font Mono glyphs as rendered by Noctalia
+-- (measured from live card/board screenshots; bold block and regular cells alike).
+M.CHAR_EM = 0.64
 
 local DIGITS = {
   ["0"] = { "█████", "█   █", "█   █", "█   █", "█   █", "█   █", "█████" },
@@ -203,21 +206,23 @@ function M.dayTicks(total)
   return table.concat(buf)
 end
 
--- Desktop card sizes derived from width. FiraCode bold block glyphs advance
--- slightly wider than 0.6em (~0.63em), hence the 16 divisor for 25 clock chars.
+-- Desktop card sizes derived from width. 25 clock chars (26 px at width 560)
+-- and the DAY row (5 caption chars + 6 px gap + 72 cells) must both fit into
+-- contentW with real glyph advance M.CHAR_EM.
 function M.cardSizes(width)
   local w = math.max(320, math.floor(tonumber(width) or 560))
   local contentW = w - 28
-  local digitPx = clamp(math.floor((contentW - 2) / 16), 22, 36)
-  local barPx = clamp(math.floor((contentW - 8) / 46.2), 8, 14)
+  local digitPx = clamp(math.floor(contentW / 20), 20, 30)
+  local barPx = clamp(math.floor((contentW - 6) / ((5 + M.DAY_CELLS) * M.CHAR_EM)), 7, 12)
   local footerPx = clamp(math.floor(contentW / 52), 8, 11)
   return {
     contentW = contentW,
     digitPx = digitPx,
     barPx = barPx,
     footerPx = footerPx,
-    sectionGap = clamp(math.floor(w / 56), 6, 12),
-    lineGap = 2,
+    -- Keep the card's outer height close to the previous 560x462 size even
+    -- with smaller 26 px clock digits: distribute the freed height between rows.
+    cardGap = clamp(math.floor(w * 0.045), 12, 28),
   }
 end
 
@@ -226,10 +231,10 @@ function M.screenSizes(width, height)
   local w = math.max(640, math.floor(tonumber(width) or 1920))
   local h = math.max(480, math.floor(tonumber(height) or 1080))
   local digitByH = math.floor(h * 0.044)
-  local digitByW = math.floor((w * 0.8) / 16)
+  local digitByW = math.floor((w * 0.8) / (25 * M.CHAR_EM))
   local digitPx = clamp(math.min(digitByH, digitByW), 24, 80)
   local barByH = math.floor(h * 0.013)
-  local barByW = math.floor((w * 0.78 - 8) / 46.2)
+  local barByW = math.floor((w * 0.78 - 8) / ((5 + M.DAY_CELLS) * M.CHAR_EM))
   local barPx = clamp(math.min(barByH, barByW), 10, 24)
   local headerPx = clamp(math.floor(h * 0.015), 12, 22)
   local footerPx = clamp(math.floor(h * 0.014), 11, 20)
@@ -253,7 +258,7 @@ end
 
 function M.footerFits(left, right, px, contentW)
   local size = math.max(1, tonumber(px) or 10)
-  local maxChars = math.floor((tonumber(contentW) or 0) / (size * 0.62))
+  local maxChars = math.floor((tonumber(contentW) or 0) / (size * M.CHAR_EM))
   local n = M.utf8Len(left) + M.utf8Len(right) + 2
   return n <= maxChars
 end

@@ -81,7 +81,7 @@ snow:
 | ![Animated Christmas tree](screenshots/anim-tree.png) | ![Animated snowman](screenshots/anim-snowman.png) |
 
 **Night board** — [`saver`](saver/): fullscreen idle saver (1280×720 preview) and the large desktop card
-(560×462):
+(560×464):
 
 | Fullscreen saver | Desktop card |
 |---|---|
