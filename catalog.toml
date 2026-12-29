@@ -120,3 +120,15 @@ description = "Animated decorative widgets: Christmas tree with blinking lights 
 plugin_api = 22
 tags = ["desktop", "animation", "fun"]
 dependencies = []
+
+[[plugin]]
+id = "maximrock/saver"
+name = "Night board"
+version = "1.0.0"
+author = "maximrock"
+license = "MIT"
+icon = "moon"
+description = "Fullscreen mono-ascii night board after idle and a large desktop card with block clock and day/hour rulers."
+plugin_api = 36
+tags = ["service", "animation", "fun"]
+dependencies = []

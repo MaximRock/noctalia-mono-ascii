@@ -3,15 +3,17 @@
 [![CI](https://github.com/MaximRock/noctalia-mono-ascii/actions/workflows/ci.yml/badge.svg)](https://github.com/MaximRock/noctalia-mono-ascii/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-**Mono-ascii** desktop-виджеты для оболочки [Noctalia](https://github.com/noctalia-dev/noctalia):
-системные метрики, активность GitHub, часы-«линейка дня» и анимированный декор в виде моноширинных TUI-карточек — по
-мотивам [`zen-dix/mono-ascii`](https://github.com/zen-dix/mono-ascii).
+**Mono-ascii** desktop-виджеты и полноэкранная заставка «ночное табло» для оболочки
+[Noctalia](https://github.com/noctalia-dev/noctalia): системные метрики, активность GitHub,
+часы-«линейка дня», анимированный декор и крупная карточка ночного табло — по мотивам
+[`zen-dix/mono-ascii`](https://github.com/zen-dix/mono-ascii).
 
 > English version: [README.md](README.md).
 
-Все плагины — **desktop-виджеты** на декларативных `ui.*`-деревьях Noctalia. Каждый плагин несёт
-`plugin.toml`, скрипты и `translations/{en,ru}.json`, поэтому подписи настроек и надписи на карточках
-следуют языку Noctalia.
+Большинство плагинов — **desktop-виджеты** на декларативных `ui.*`-деревьях Noctalia; `saver` также
+несёт полноэкранный слой по простою (`service` + `layer`) и крупную карточку в одном плагине. Каждый
+плагин несёт `plugin.toml`, скрипты и `translations/{en,ru}.json`, поэтому подписи настроек и надписи
+на экране следуют языку Noctalia.
 
 ## Плагины
 
@@ -27,16 +29,25 @@
 | [`github`](github/) | `activity` | тепловая карта вкладов GitHub, серии, публичные репозитории/подписчики и последние события | 24 | integration |
 | [`clock`](clock/) | `time` | крупное время, анимированная линейка суток на 24 часа и линейка текущего часа, дата и остаток до полуночи | 22 | info |
 | [`anim`](anim/) | `tree`, `snowman` | анимированная ёлка (мигающая звезда, игрушки, снег) и подмигивающий снеговик | 22 | anim |
+| [`saver`](saver/) | `watch`, `board`, `card` | полноэкранное ночное табло по простою (блочные часы, анимированные линейки DAY/HOUR, системный футер) и крупная карточка на рабочий стол | 36 | anim |
 
 Примечания:
 
 - **`maximrock/net` — только desktop-виджет.** В верхнем баре остаётся встроенный `network`;
   этот плагин рисует mono-ascii-карточку трафика на рабочем столе.
 - Клик по карточке переключает **обзор** ↔ **детальный вид**; клик по карточке `anim`
-  меняет стиль. Карточка `clock` информационная, клик ничего не делает.
+  меняет стиль. Карточки `clock` и `saver` информационные, клик ничего не делает.
 - `gpu` и `system` требуют plugin API 46 (включают мониторинг GPU через
-  `noctalia.setGpuMonitoring`); `nixos` и `github` требуют plugin API 24 для argv-вызовов
+  `noctalia.setGpuMonitoring`); `saver` требует plugin API 36 (`[[layer]]` +
+  `noctalia.idle.watch`); `nixos` и `github` требуют plugin API 24 для argv-вызовов
   `noctalia.runAsync`. Noctalia 5.6.0 поддерживает API до 56.
+- **`maximrock/saver` — одновременно заставка и карточка.** При включении плагина запускается
+  сервис `watch`: после `timeout_min` минут бездействия он показывает полноэкранный слой `board`
+  на всех выходах, а движение указателя или нажатие клавиши скрывает его. Карточка на рабочий стол
+  `card` (`maximrock/saver:card`) необязательна и по умолчанию имеет ширину **560 px** (420..2000) —
+  больше остальных карточек. Слой лежит выше обычных окон, но ниже lockscreen; idle-инхибиторы
+  (видео, caffeine) уважаются. Если заменяете собственную idle-заставку Noctalia (например,
+  `matrix` с `foot -e neo` в `.dotfiles`), отключите её и поставьте `saver.timeout_min = 2`.
 - **`maximrock/github` использует только публичные данные GitHub** (без токена и `gh`): календарь
   вкладов разбирается с публичной страницы contributions, профиль и события — из
   неаутентифицированного REST API; результаты кэшируются в `pluginDataDir()/github-cache.json`.
@@ -70,6 +81,13 @@
 |---|---|
 | ![Анимированная ёлка](screenshots/anim-tree.png) | ![Анимированный снеговик](screenshots/anim-snowman.png) |
 
+**Ночное табло** — [`saver`](saver/): полноэкранная заставка по простою (превью 1280×720) и крупная
+карточка на рабочий стол (560×462):
+
+| Заставка | Карточка |
+|---|---|
+| ![Полноэкранная заставка «ночное табло»](screenshots/saver.png) | ![Карточка «ночное табло»](screenshots/saver-card.png) |
+
 ## Установка
 
 ### Git-источник (рекомендуется)
@@ -83,11 +101,13 @@
 noctalia msg plugins source add mono-ascii git https://github.com/MaximRock/noctalia-mono-ascii
 noctalia msg plugins enable maximrock/cpu
 noctalia msg plugins enable maximrock/anim
+noctalia msg plugins enable maximrock/saver
 ```
 
 В корне репозитория есть [`catalog.toml`](catalog.toml), поэтому источник виден и проверяется на
 совместимость без полного клона. Включение плагина экспортирует из кэша источника только каталог
-этого плагина.
+этого плагина. Для `saver` достаточно включить плагин — заставка по простою заработает сама; карточку
+`maximrock/saver:card` ставьте на рабочий стол отдельно, если она нужна.
 
 ### Локальный path-источник (разработка)
 
@@ -125,11 +145,12 @@ Path-источник для Noctalia read-only; правки `.luau` подхв
 
   noctalia-mono-ascii = {
     enable = true;
-    # plugins = [ "cpu" "ram" "gpu" "system" "nixos" "net" "github" "clock" "disk" "anim" ];  # по умолчанию: все
+    # plugins = [ "cpu" "ram" "gpu" "system" "nixos" "net" "github" "clock" "disk" "anim" "saver" ];  # по умолчанию: все
     settings = {
       cpu.update_ms = 1000;
       anim.fps = 12;
       anim.tree_style = "cyber";
+      saver.timeout_min = 2;
     };
   };
 }
@@ -165,7 +186,17 @@ cores = "bars"
 fps = 12
 tree_style = "cyber"
 snow = true
+
+[plugin_settings."maximrock/saver"]
+timeout_min = 2
+width = 560
+show_stats = true
+animate = true
 ```
+
+Настройки `saver` действуют и на заставку, и на карточку; `width` и `transparency` влияют только на
+карточку (заставка всегда непрозрачная). Карточка необязательна и размещается как обычный desktop-виджет
+(`type = "maximrock/saver:card"`).
 
 **Размещение** карточек (позиция, размер, поворот) управляется оболочкой: режим редактирования
 desktop-виджетов или декларативно:
@@ -198,11 +229,12 @@ cy = 300.0
 | `justify` | string | `""` | Выравнивание содержимого: `start`, `center`, `end`, `space_between`, … |
 
 Настройки конкретных плагинов (`update_ms`, `show_temp`, `cores`, `path`, `interface`, `rows`, …)
-перечислены в README каждого плагина. У `anim`, `github` и `clock` общий набор меньше (`font`,
-`accent`, `transparency`, `width`, `radius`, `min_height`, `justify`): `anim` добавляет `fps`,
+перечислены в README каждого плагина. У `anim`, `github`, `clock` и `saver` общий набор меньше
+(`font`, `accent`, `transparency`, `width`, `radius`, `min_height`, `justify`): `anim` добавляет `fps`,
 `animate`, `snow`, `show_header`, `tree_style`, `snowman_style`; `github` — `username`, `update_ms`,
 `graph_weeks`, `show_graph`, `show_events`, `show_profile`, `animate`, `fps`; `clock` — `show_date`,
-`show_seconds`, `use_24h`, `animate`.
+`show_seconds`, `use_24h`, `animate`; `saver` — `timeout_min`, `show_stats`, `animate`, а ширина его
+карточки по умолчанию `560` (диапазон `420..2000`).
 
 ## Разработка
 

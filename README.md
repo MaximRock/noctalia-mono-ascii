@@ -3,12 +3,14 @@
 [![CI](https://github.com/MaximRock/noctalia-mono-ascii/actions/workflows/ci.yml/badge.svg)](https://github.com/MaximRock/noctalia-mono-ascii/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-**Mono-ascii** desktop widgets for the [Noctalia](https://github.com/noctalia-dev/noctalia) shell: system
-metrics, GitHub activity, a day-ruler clock and animated decorations rendered as monospaced, TUI-style cards — in the
-spirit of [`zen-dix/mono-ascii`](https://github.com/zen-dix/mono-ascii).
+**Mono-ascii** desktop widgets and a fullscreen night-board saver for the
+[Noctalia](https://github.com/noctalia-dev/noctalia) shell: system metrics, GitHub activity, a day-ruler clock,
+animated decorations and a large night-board card — in the spirit of
+[`zen-dix/mono-ascii`](https://github.com/zen-dix/mono-ascii).
 
-All plugins are **desktop widgets** built from Noctalia's declarative `ui.*` trees. Every plugin ships
-`plugin.toml`, entry scripts, and `translations/{en,ru}.json`, so settings and on-widget strings follow
+Most plugins are **desktop widgets** built from Noctalia's declarative `ui.*` trees; `saver` also ships a
+fullscreen idle layer (`service` + `layer`) and a large desktop card in one plugin. Every plugin ships
+`plugin.toml`, entry scripts, and `translations/{en,ru}.json`, so settings and on-screen strings follow
 Noctalia's language.
 
 ## Plugins
@@ -25,16 +27,25 @@ Noctalia's language.
 | [`github`](github/) | `activity` | GitHub contributions heatmap, streaks, public repos/followers and recent public events | 24 | integration |
 | [`clock`](clock/) | `time` | large time with an animated 24-hour day ruler and current-hour ruler, date and countdown to midnight | 22 | info |
 | [`anim`](anim/) | `tree`, `snowman` | animated Christmas tree (blinking star, ornaments, snow) and a winking snowman | 22 | anim |
+| [`saver`](saver/) | `watch`, `board`, `card` | fullscreen idle night board (block clock, animated DAY/HOUR rulers, system footer) and a large desktop card | 36 | anim |
 
 Notes:
 
 - **`maximrock/net` is a desktop widget only.** The top bar keeps Noctalia's built-in `network` widget;
   this plugin draws the mono-ascii traffic card on the desktop instead.
 - Clicking a card toggles the **overview** and a **detailed breakdown**; clicking an
-  `anim` card cycles its style. The `clock` card is informational and has no click action.
+  `anim` card cycles its style. The `clock` and `saver` cards are informational and have no click action.
 - `gpu` and `system` require plugin API 46 (they enable GPU monitoring with
-  `noctalia.setGpuMonitoring`); `nixos` and `github` require plugin API 24 for direct argv
-  `noctalia.runAsync` calls. Noctalia 5.6.0 supports API levels up to 56.
+  `noctalia.setGpuMonitoring`); `saver` requires plugin API 36 (`[[layer]]` + `noctalia.idle.watch`);
+  `nixos` and `github` require plugin API 24 for direct argv `noctalia.runAsync` calls. Noctalia 5.6.0
+  supports API levels up to 56.
+- **`maximrock/saver` is both a saver and a card.** Enabling the plugin starts its `watch` service: after
+  `timeout_min` minutes of inactivity it shows the fullscreen `board` layer on all outputs, and any pointer
+  movement or key press hides it. The desktop widget `card` (`maximrock/saver:card`) is optional and defaults
+  to **560 px** wide (420..2000), larger than the other cards. The layer sits above normal windows but below
+  lock surfaces; idle inhibitors (video, caffeine) are honored. If you replace Noctalia's own idle behavior
+  (for example the `matrix` `foot -e neo` saver in `.dotfiles`), disable that behavior and set
+  `saver.timeout_min = 2`.
 - **`maximrock/github` uses public GitHub data only** (no token or `gh`): the contribution calendar
   is parsed from the public contributions page and profile/events come from the unauthenticated REST
   API; results are cached in `pluginDataDir()/github-cache.json`.
@@ -69,6 +80,13 @@ snow:
 |---|---|
 | ![Animated Christmas tree](screenshots/anim-tree.png) | ![Animated snowman](screenshots/anim-snowman.png) |
 
+**Night board** — [`saver`](saver/): fullscreen idle saver (1280×720 preview) and the large desktop card
+(560×462):
+
+| Fullscreen saver | Desktop card |
+|---|---|
+| ![Night board fullscreen saver](screenshots/saver.png) | ![Night board desktop card](screenshots/saver-card.png) |
+
 ## Installation
 
 ### Git source (recommended)
@@ -82,10 +100,13 @@ snow:
 noctalia msg plugins source add mono-ascii git https://github.com/MaximRock/noctalia-mono-ascii
 noctalia msg plugins enable maximrock/cpu
 noctalia msg plugins enable maximrock/anim
+noctalia msg plugins enable maximrock/saver
 ```
 
 The repo root contains a [`catalog.toml`](catalog.toml), so the source is listed and compat-checked
 without a full clone. Enabling a plugin exports just that plugin's directory from the source cache.
+For `saver`, enabling the plugin is enough for the fullscreen idle board; place `maximrock/saver:card`
+separately if you also want the desktop card.
 
 ### Local path source (development)
 
@@ -123,11 +144,12 @@ The flake exposes a Home Manager module that declares the repo as a **path sourc
 
   noctalia-mono-ascii = {
     enable = true;
-    # plugins = [ "cpu" "ram" "gpu" "system" "nixos" "net" "github" "clock" "disk" "anim" ];  # default: all
+    # plugins = [ "cpu" "ram" "gpu" "system" "nixos" "net" "github" "clock" "disk" "anim" "saver" ];  # default: all
     settings = {
       cpu.update_ms = 1000;
       anim.fps = 12;
       anim.tree_style = "cyber";
+      saver.timeout_min = 2;
     };
   };
 }
@@ -163,7 +185,17 @@ cores = "bars"
 fps = 12
 tree_style = "cyber"
 snow = true
+
+[plugin_settings."maximrock/saver"]
+timeout_min = 2
+width = 560
+show_stats = true
+animate = true
 ```
+
+The `saver` plugin settings apply to both the fullscreen board and the card; `width` and `transparency`
+only affect the card (the saver is always opaque). The card is optional and placed like any other desktop
+widget (`type = "maximrock/saver:card"`).
 
 Widget **placement** (position, size, rotation) is host-owned: place cards in the desktop-widgets edit
 mode or declaratively:
@@ -196,11 +228,12 @@ cy = 300.0
 | `justify` | string | `""` | Content justification: `start`, `center`, `end`, `space_between`, … |
 
 Per-plugin settings (`update_ms`, `show_temp`, `cores`, `path`, `interface`, `rows`, …) are listed in
-each plugin's [README](cpu/). `anim`, `github` and `clock` have a smaller common set (`font`, `accent`,
-`transparency`, `width`, `radius`, `min_height`, `justify`): `anim` adds `fps`, `animate`, `snow`,
+each plugin's [README](cpu/). `anim`, `github`, `clock` and `saver` have a smaller common set (`font`,
+`accent`, `transparency`, `width`, `radius`, `min_height`, `justify`): `anim` adds `fps`, `animate`, `snow`,
 `show_header`, `tree_style`, `snowman_style`; `github` adds `username`, `update_ms`, `graph_weeks`,
 `show_graph`, `show_events`, `show_profile`, `animate`, `fps`; `clock` adds `show_date`,
-`show_seconds`, `use_24h`, `animate`.
+`show_seconds`, `use_24h`, `animate`; `saver` adds `timeout_min`, `show_stats`, `animate`, and its card
+width defaults to `560` (range `420..2000`).
 
 ## Development
 

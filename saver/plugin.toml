@@ -1,0 +1,109 @@
+id = "maximrock/saver"
+name = "Night board"
+version = "1.0.0"
+plugin_api = 36
+author = "maximrock"
+license = "MIT"
+dependencies = []
+tags = ["service", "animation", "fun"]
+icon = "moon"
+description = "Fullscreen mono-ascii night board after idle and a large desktop card with block clock and day/hour rulers."
+
+# Common compact appearance settings (font/accent + card-only card look)
+[[setting]]
+key = "font"
+type = "string"
+label_key = "font"
+description_key = "font_desc"
+default = "FiraCode Nerd Font Mono"
+
+[[setting]]
+key = "accent"
+type = "string"
+label_key = "accent"
+description_key = "accent_desc"
+default = "primary"
+
+[[setting]]
+key = "transparency"
+type = "int"
+label_key = "transparency"
+description_key = "transparency_desc"
+default = 30
+min = 0
+max = 100
+
+[[setting]]
+key = "width"
+type = "int"
+label_key = "width"
+description_key = "width_desc"
+default = 560
+min = 420
+max = 2000
+
+[[setting]]
+key = "radius"
+type = "int"
+label_key = "radius"
+description_key = "radius_desc"
+default = 16
+min = 0
+max = 128
+
+[[setting]]
+key = "min_height"
+type = "int"
+label_key = "min_height"
+description_key = "min_height_desc"
+default = 0
+min = 0
+max = 4000
+
+[[setting]]
+key = "justify"
+type = "string"
+label_key = "justify"
+description_key = "justify_desc"
+default = ""
+
+# Saver-specific settings
+[[setting]]
+key = "timeout_min"
+type = "int"
+label_key = "timeout_min"
+description_key = "timeout_min_desc"
+default = 10
+min = 1
+max = 240
+
+[[setting]]
+key = "show_stats"
+type = "bool"
+label_key = "show_stats"
+description_key = "show_stats_desc"
+default = true
+
+[[setting]]
+key = "animate"
+type = "bool"
+label_key = "animate"
+description_key = "animate_desc"
+default = true
+
+[[service]]
+id = "watch"
+entry = "service.luau"
+
+[[layer]]
+id = "board"
+entry = "board.luau"
+layer = "overlay"
+anchors = ["top", "bottom", "left", "right"]
+exclusive_zone = -1
+keyboard = "exclusive"
+output = "all"
+
+[[desktop_widget]]
+id = "card"
+entry = "card.luau"

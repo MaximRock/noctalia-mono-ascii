@@ -89,7 +89,7 @@ local ANIM_APPEARANCE_KEYS = {
   "width", "radius", "min_height", "justify",
 }
 -- плагины с уменьшенным набором appearance-ключей (без полос/glyphs)
-local COMPACT_APPEARANCE_PLUGINS = { anim = true, github = true, clock = true }
+local COMPACT_APPEARANCE_PLUGINS = { anim = true, github = true, clock = true, saver = true }
 
 local function readUserConfig(name, section)
   if type(noctalia) ~= "table" or type(noctalia.getConfig) ~= "function" then
@@ -176,6 +176,10 @@ local function applyUserConfig(style, user)
     handled.update_ms = true
     style.update_ms = clamp(toInt(user.update_ms, style.update_ms), 500, 300000)
   end
+  if user.timeout_min ~= nil then
+    handled.timeout_min = true
+    style.timeout_min = clamp(toInt(user.timeout_min, style.timeout_min or 10), 1, 240)
+  end
   if user.store_refresh_ms ~= nil then
     handled.store_refresh_ms = true
     style.store_refresh_ms = clamp(toInt(user.store_refresh_ms, style.store_refresh_ms or 300000), 10000, 3600000)
@@ -194,7 +198,7 @@ local function applyUserConfig(style, user)
     "show_vram", "show_swap", "show_uptime", "show_net",
     "show_version", "show_kernel", "show_closure", "show_fs",
     "show_graph", "show_events", "show_profile",
-    "show_date", "show_seconds", "use_24h",
+    "show_date", "show_seconds", "use_24h", "show_stats",
   }
   for _, k in ipairs(boolKeys) do
     if user[k] ~= nil then
