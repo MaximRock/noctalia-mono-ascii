@@ -2,9 +2,9 @@
 
 Part of [noctalia-mono-ascii](../README.md) — mono-ascii widgets for the Noctalia shell.
 
-A separate symbol-rain plugin in two forms: a fullscreen idle saver (`service` + `layer`) and a
-desktop rain card (`desktop_widget`). The saver can assemble a 7×9 block clock in its top-right
-corner from falling glyphs; the card is pure rain (no clock).
+A separate classic Matrix symbol-rain plugin in two forms: a fullscreen idle saver (`service` +
+`layer`) and a desktop rain card (`desktop_widget`). The saver assembles a 7×9 clock in the
+bottom-right corner from falling halfwidth katakana symbols; the card is pure rain (no clock).
 
 - Entries:
   - `watch` (`service`, `service.luau`) — watches idle time and shows/hides `screen`;
@@ -23,35 +23,44 @@ corner from falling glyphs; the card is pure rain (no clock).
 
 ## Layout and animation
 
-- **Rain:** columns of falling glyphs; each drop has a bright head and a dim tail, characters mutate
-  deterministically while falling. Rows are built as colour runs, so only a few labels per row are
-  created; rendering runs at `fps` (default 6) via frame ticks and does no work when `animate = false`.
-- **Clock (saver only):** a 7×9 dot-matrix `HH:MM` in the top-right corner, with a localised date row
-  `[ TUE 29.12.2026 · WEEK 53 ]` below it. On show and when a digit changes on a minute tick, the
-  affected digits dissolve into falling glyphs and assemble top-to-bottom over ~0.9 s; unchanged
-  digits stay solid. Colon blinks each second. The clock sits in its own column beside the top rain
-  rows so its alignment never depends on fallback glyph widths.
+- **Classic rain:** dense streams in every column, modelled on `neo` (st3w/neo): uniform ~8
+  rows/second, long trails (about a third to two-thirds of the screen) with short gaps, halfwidth
+  katakana + Latin + digits/punctuation, and glyphs that mutate deterministically every ~0.33 s
+  (the neo glitch cadence). A drop has a bright mint head `#aafff0`, a green body `#3aec8f` with
+  subtle per-row shades, and a dark tail `#146b3a`.
+- **Clock (saver only):** a 7×9 mosaic `HH:MM` in the bottom-right corner made from halfwidth
+  katakana glyphs (never solid blocks), with a localised date row
+  `[ TUE 29.12.2026 · WEEK 53 ]` below it. On show and when a digit changes on a minute tick, a
+  stream of falling glyphs sweeps down each affected digit; as the stream passes, glyphs lock into
+  the mask cells and the digit assembles top-to-bottom over ~1.3 s. Unchanged digits stay formed,
+  the colon blinks each second, and `animate = false` shows everything settled at once.
+- **Font and alignment:** the default font is `Noto Sans Mono CJK JP`, which has exact 0.5em
+  halfwidth Latin/katakana/punctuation and 1em CJK widths, so every column lines up. `russian`
+  and `terminal` automatically use `FiraCode Nerd Font Mono` (Noto's Cyrillic is proportional);
+  `Noto Sans Mono CJK JP` is recommended if you override `font`.
 - **Card:** a pure rain grid inside `mono.card` with an optional header `[ RAIN // MATRIX ] [ 6 FPS ]`.
-  Width controls the number of columns; rows scale from width (about 320×252 px by default).
+  Width controls the number of columns; rows scale from width (about 320×262 px by default).
 
 ### Alphabets and filters
 
 `rain_alphabet` selects the glyph pool:
 
-- `classic` — half-width katakana + Latin + digits/punctuation (classic Matrix mix);
-- `japanese` — hiragana and katakana (full-width two-cell grid);
-- `chinese` — common hanzi (full-width two-cell grid);
-- `latin`, `russian` — letters + digits/punctuation;
+- `classic` — halfwidth katakana + Latin upper/lower + digits/punctuation (the neo Matrix mix);
+- `japanese` — hiragana and katakana (fullwidth grid);
+- `chinese` — common hanzi (fullwidth grid);
+- `latin`, `russian` — Latin/Cyrillic letters and punctuation;
 - `terminal` — ASCII symbols, brackets, digits and `░▒▓│─┌┐└┘├┤┬┴┼`;
-- `mixed` — union of all pools (two-cell grid).
+- `mixed` — union of all pools (wide grid, halfwidth glyphs padded to one cell).
 
 `rain_glyphs` filters the chosen pool: `letters`, `symbols` or `all`. For `terminal` in `letters`
-mode the Latin alphabet is used so the rain is never empty.
+mode the Latin alphabet is used so the rain is never empty. The clock mosaic uses the dense
+halfwidth katakana subset for `letters`/`all` and digits/dense symbols for `symbols`.
 
 ### Colours
 
-`rain_color = "classic"` uses phosphor green: heads `#d8ffe0`, trail `#39ff14` and its dim variant;
-the clock blocks are `#d8ffe0`, the blinking colon `#39ff14`, the date `#39ff14/0.55`.
+`rain_color = "classic"` uses the neo green palette: head `#aafff0`, body `#3aec8f` (with a few
+close green shades for uneven phosphor rows), tail `#146b3a`; clock glyphs `#aafff0`, blinking
+colon `#3aec8f`/transparent, date `#3aec8f/0.55`.
 `rain_color = "accent"` uses `view.accent` (the theme/wallpaper accent) with the same hierarchy.
 
 ## Settings
@@ -63,7 +72,7 @@ appearance settings; the saver uses `font`, `accent`, `timeout_min`, `animate`, 
 
 | Key | Type | Default | Description |
 |---|---|---|---|
-| `font` | string | `FiraCode Nerd Font Mono` | Monospace font for rain glyphs (CJK falls back to Noto CJK when installed). |
+| `font` | string | `Noto Sans Mono CJK JP` | Monospace font for rain and clock glyphs (full halfwidth/CJK coverage). |
 | `accent` | string | `primary` | Accent used when `rain_color = "accent"`: `primary`, `#rrggbb` or `#rrggbbaa`. |
 | `transparency` | int 0..100 | `30` | Card background transparency (0 = solid black, 100 = transparent). |
 | `width` | int 160..2000 | `320` | Card width in px; ignored by the saver. |
@@ -73,11 +82,11 @@ appearance settings; the saver uses `font`, `accent`, `timeout_min`, `animate`, 
 | `timeout_min` | int 0..240 | `10` | Idle minutes before the saver appears; **0 = card only, no saver**. |
 | `animate` | bool | `true` | Animate rain and clock assembly; off = static frame. |
 | `fps` | int 1..30 | `6` | Rain animation frame rate. |
-| `show_clock` | bool | `true` | Show the assembling clock in the saver's top-right corner (never on the card). |
+| `show_clock` | bool | `true` | Show the symbol-mosaic clock in the saver's bottom-right corner (never on the card). |
 | `show_header` | bool | `true` | Show the card header bar. |
 | `rain_alphabet` | select | `classic` | `classic`, `japanese`, `chinese`, `latin`, `russian`, `terminal`, `mixed`. |
 | `rain_glyphs` | select | `all` | `letters`, `symbols` or `all`. |
-| `rain_color` | select | `classic` | `classic` phosphor green or `accent` from the theme. |
+| `rain_color` | select | `classic` | `classic` Matrix green (neo palette) or `accent` from the theme. |
 
 ## Example
 

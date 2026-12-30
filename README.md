@@ -28,7 +28,7 @@ Noctalia's language.
 | [`clock`](clock/) | `time` | large time with an animated 24-hour day ruler and current-hour ruler, date and countdown to midnight | 22 | info |
 | [`anim`](anim/) | `tree`, `snowman` | animated Christmas tree (blinking star, ornaments, snow) and a winking snowman | 22 | anim |
 | [`saver`](saver/) | `watch`, `board`, `card` | fullscreen idle night board (block clock, animated DAY/HOUR rulers, system footer) and a large desktop card | 36 | anim |
-| [`rain`](rain/) | `watch`, `screen`, `card` | fullscreen matrix rain after idle with a 7×9 clock assembled from falling glyphs, plus a desktop rain card with alphabets, filters and colours | 36 | anim |
+| [`rain`](rain/) | `watch`, `screen`, `card` | fullscreen classic Matrix rain after idle with a bottom-right 7×9 clock made of katakana symbols assembled by falling streams, plus a desktop rain card with alphabets, filters and colours | 36 | anim |
 
 Notes:
 
@@ -47,13 +47,17 @@ Notes:
   lock surfaces; idle inhibitors (video, caffeine) are honored. If you replace Noctalia's own idle behavior
   (for example the `matrix` `foot -e neo` saver in `.dotfiles`), disable that behavior and set
   `saver.timeout_min = 2`.
-- **`maximrock/rain` is the separate symbol-rain plugin.** Enabling it starts its `watch` service: after
-  `timeout_min` minutes of idle the `screen` layer fills all outputs with rain and assembles a 7×9 block clock
-  in the top-right corner (the changed digits dissolve and re-form on minute ticks). `rain_alphabet`
-  chooses `classic`, `japanese`, `chinese`, `latin`, `russian`, `terminal` or `mixed`; `rain_glyphs` filters
-  `letters`, `symbols` or `all`; `rain_color` selects phosphor green `classic` or the theme `accent`. Set
-  `timeout_min = 0` to use only its card (`maximrock/rain:card`) without the fullscreen saver; this works
-  in both `saver` and `rain`, so two plugins can keep separate cards while only one owns the idle screen.
+- **`maximrock/rain` is the separate classic Matrix rain plugin.** The rain is modelled on `neo`
+  (st3w/neo): dense streams in every column at ~8 rows/s, bright mint heads, green bodies, dark tails and
+  glyphs mutating every ~0.33 s. Enabling the plugin starts its `watch` service: after `timeout_min`
+  minutes of idle the `screen` layer fills all outputs with rain and assembles a 7×9 clock from halfwidth
+  katakana symbols in the bottom-right corner — falling streams sweep down each digit and their glyphs
+  lock into the digit mask (about 1.3 s); changed digits re-form on minute ticks and the colon blinks.
+  `rain_alphabet` chooses `classic`, `japanese`, `chinese`, `latin`, `russian`, `terminal` or `mixed`;
+  `rain_glyphs` filters `letters`, `symbols` or `all`; `rain_color` selects classic Matrix green (neo
+  palette) or the theme `accent`. Set `timeout_min = 0` to use only its card (`maximrock/rain:card`)
+  without the fullscreen saver; this works in both `saver` and `rain`, so two plugins can keep separate
+  cards while only one owns the idle screen.
 - **`maximrock/github` uses public GitHub data only** (no token or `gh`): the contribution calendar
   is parsed from the public contributions page and profile/events come from the unauthenticated REST
   API; results are cached in `pluginDataDir()/github-cache.json`.
@@ -95,8 +99,8 @@ snow:
 |---|---|
 | ![Night board fullscreen saver](screenshots/saver.png) | ![Night board desktop card](screenshots/saver-card.png) |
 
-**Symbol rain** — [`rain`](rain/): fullscreen saver with the assembling 7×9 clock (1280×720 preview) and the
-desktop rain card (320×252):
+**Symbol rain** — [`rain`](rain/): fullscreen saver with the katakana-mosaic 7×9 clock in the bottom-right
+corner (1280×720 preview) and the desktop rain card (320×262):
 
 | Fullscreen saver | Desktop card |
 |---|---|
@@ -259,8 +263,9 @@ each plugin's [README](cpu/). `anim`, `github`, `clock`, `saver` and `rain` have
 `show_graph`, `show_events`, `show_profile`, `animate`, `fps`; `clock` adds `show_date`,
 `show_seconds`, `use_24h`, `animate`; `saver` adds `timeout_min`, `show_stats`, `animate`, and its card
 width defaults to `560` (range `420..2000`); `rain` adds `timeout_min`, `animate`, `fps`, `show_clock`,
-`show_header`, `rain_alphabet`, `rain_glyphs`, `rain_color`, and its card width defaults to `320`
-(range `160..2000`).
+`show_header`, `rain_alphabet`, `rain_glyphs`, `rain_color`, its card width defaults to `320`
+(range `160..2000`), and its font defaults to `Noto Sans Mono CJK JP` (exact halfwidth/CJK cell widths;
+`russian`/`terminal` switch to `FiraCode Nerd Font Mono` automatically).
 
 ## Development
 

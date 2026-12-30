@@ -95,11 +95,12 @@ return {
     animate = true,            -- волна DAY/HOUR, пульс маркера, двоеточие
   },
   rain = {
+    font = "Noto Sans Mono CJK JP", -- половина/полная ширина и катаканы; FiraCode не имеет катакан
     width = 320,               -- ширина карточки дождя
     timeout_min = 10,          -- простой в минутах до заставки (0 = только карточка)
     animate = true,            -- анимация дождя и сборки часов
     fps = 6,                   -- кадров в секунду (1..30)
-    show_clock = true,         -- часы в правом верхнем углу заставки
+    show_clock = true,         -- часы из символов в правом нижнем углу заставки
     show_header = true,        -- заголовок карточки
     rain_alphabet = "classic", -- classic | japanese | chinese | latin | russian | terminal | mixed
     rain_glyphs = "all",       -- letters | symbols | all

@@ -15,7 +15,7 @@ key = "font"
 type = "string"
 label_key = "font"
 description_key = "font_desc"
-default = "FiraCode Nerd Font Mono"
+default = "Noto Sans Mono CJK JP"
 
 [[setting]]
 key = "accent"

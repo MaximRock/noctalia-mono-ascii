@@ -1,6 +1,7 @@
 --!nonstrict
--- maximrock/rain:screen — fullscreen layer rain with an assembling 7x9 clock
--- in the top-right corner. Frame-driven at fps while animate is on.
+-- maximrock/rain:screen — fullscreen classic matrix rain with a 7x9 glyph-mosaic
+-- clock assembled by falling streams in the bottom-right corner. Frame-driven
+-- at fps while animate is on.
 
 local mono = require("./lib/mono_ascii.luau")
 local render = require("./render.luau")
