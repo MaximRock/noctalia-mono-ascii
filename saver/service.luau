@@ -11,19 +11,20 @@ local function clamp(v, lo, hi)
   return v
 end
 
-local timeoutMin = clamp(tonumber(view.timeout_min) or 10, 1, 240)
-local timeoutSec = timeoutMin * 60
+local timeoutMin = clamp(tonumber(view.timeout_min) or 10, 0, 240)
 
 -- Слой ленивый: скрываем на случай перезапуска/перезагрузки настроек.
 noctalia.layer.hide("board")
 
-noctalia.idle.watch(timeoutSec, function(idle)
-  if idle then
-    noctalia.layer.show("board")
-  else
-    noctalia.layer.hide("board")
-  end
-end)
+if timeoutMin > 0 then
+  noctalia.idle.watch(timeoutMin * 60, function(idle)
+    if idle then
+      noctalia.layer.show("board")
+    else
+      noctalia.layer.hide("board")
+    end
+  end)
+end
 
 function onExit()
   noctalia.layer.hide("board")

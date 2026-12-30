@@ -75,7 +75,7 @@ also uses `transparency`, `width`, `radius`, `min_height`, `justify`.
 | `radius` | int 0..128 | `16` | Card corner radius. |
 | `min_height` | int 0..4000 | `0` | Minimum card height (0 = auto). |
 | `justify` | string | `""` | Card content justification (`start`, `center`, `end`, ...). |
-| `timeout_min` | int 1..240 | `10` | Idle minutes before the saver appears. |
+| `timeout_min` | int 0..240 | `10` | Idle minutes before the saver appears; `0` disables the saver (card only). |
 | `show_stats` | bool | `true` | Show the system stats part of the footer (both forms). |
 | `animate` | bool | `true` | Animate wave, marker pulse, colon and cursor (both forms). |
 

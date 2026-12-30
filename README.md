@@ -3,13 +3,13 @@
 [![CI](https://github.com/MaximRock/noctalia-mono-ascii/actions/workflows/ci.yml/badge.svg)](https://github.com/MaximRock/noctalia-mono-ascii/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-**Mono-ascii** desktop widgets and a fullscreen night-board saver for the
+**Mono-ascii** desktop widgets, a fullscreen night-board saver and a symbol-rain saver for the
 [Noctalia](https://github.com/noctalia-dev/noctalia) shell: system metrics, GitHub activity, a day-ruler clock,
-animated decorations and a large night-board card — in the spirit of
+animated decorations, a large night-board card and matrix rain — in the spirit of
 [`zen-dix/mono-ascii`](https://github.com/zen-dix/mono-ascii).
 
-Most plugins are **desktop widgets** built from Noctalia's declarative `ui.*` trees; `saver` also ships a
-fullscreen idle layer (`service` + `layer`) and a large desktop card in one plugin. Every plugin ships
+Most plugins are **desktop widgets** built from Noctalia's declarative `ui.*` trees; `saver` and `rain` also
+ship fullscreen idle layers (`service` + `layer`) with their desktop cards. Every plugin ships
 `plugin.toml`, entry scripts, and `translations/{en,ru}.json`, so settings and on-screen strings follow
 Noctalia's language.
 
@@ -28,6 +28,7 @@ Noctalia's language.
 | [`clock`](clock/) | `time` | large time with an animated 24-hour day ruler and current-hour ruler, date and countdown to midnight | 22 | info |
 | [`anim`](anim/) | `tree`, `snowman` | animated Christmas tree (blinking star, ornaments, snow) and a winking snowman | 22 | anim |
 | [`saver`](saver/) | `watch`, `board`, `card` | fullscreen idle night board (block clock, animated DAY/HOUR rulers, system footer) and a large desktop card | 36 | anim |
+| [`rain`](rain/) | `watch`, `screen`, `card` | fullscreen matrix rain after idle with a 7×9 clock assembled from falling glyphs, plus a desktop rain card with alphabets, filters and colours | 36 | anim |
 
 Notes:
 
@@ -36,9 +37,9 @@ Notes:
 - Clicking a card toggles the **overview** and a **detailed breakdown**; clicking an
   `anim` card cycles its style. The `clock` and `saver` cards are informational and have no click action.
 - `gpu` and `system` require plugin API 46 (they enable GPU monitoring with
-  `noctalia.setGpuMonitoring`); `saver` requires plugin API 36 (`[[layer]]` + `noctalia.idle.watch`);
-  `nixos` and `github` require plugin API 24 for direct argv `noctalia.runAsync` calls. Noctalia 5.6.0
-  supports API levels up to 56.
+  `noctalia.setGpuMonitoring`); `saver` and `rain` require plugin API 36 (`[[layer]]` +
+  `noctalia.idle.watch`); `nixos` and `github` require plugin API 24 for direct argv `noctalia.runAsync`
+  calls. Noctalia 5.6.0 supports API levels up to 56.
 - **`maximrock/saver` is both a saver and a card.** Enabling the plugin starts its `watch` service: after
   `timeout_min` minutes of inactivity it shows the fullscreen `board` layer on all outputs, and any pointer
   movement or key press hides it. The desktop widget `card` (`maximrock/saver:card`) is optional and defaults
@@ -46,6 +47,13 @@ Notes:
   lock surfaces; idle inhibitors (video, caffeine) are honored. If you replace Noctalia's own idle behavior
   (for example the `matrix` `foot -e neo` saver in `.dotfiles`), disable that behavior and set
   `saver.timeout_min = 2`.
+- **`maximrock/rain` is the separate symbol-rain plugin.** Enabling it starts its `watch` service: after
+  `timeout_min` minutes of idle the `screen` layer fills all outputs with rain and assembles a 7×9 block clock
+  in the top-right corner (the changed digits dissolve and re-form on minute ticks). `rain_alphabet`
+  chooses `classic`, `japanese`, `chinese`, `latin`, `russian`, `terminal` or `mixed`; `rain_glyphs` filters
+  `letters`, `symbols` or `all`; `rain_color` selects phosphor green `classic` or the theme `accent`. Set
+  `timeout_min = 0` to use only its card (`maximrock/rain:card`) without the fullscreen saver; this works
+  in both `saver` and `rain`, so two plugins can keep separate cards while only one owns the idle screen.
 - **`maximrock/github` uses public GitHub data only** (no token or `gh`): the contribution calendar
   is parsed from the public contributions page and profile/events come from the unauthenticated REST
   API; results are cached in `pluginDataDir()/github-cache.json`.
@@ -87,6 +95,13 @@ snow:
 |---|---|
 | ![Night board fullscreen saver](screenshots/saver.png) | ![Night board desktop card](screenshots/saver-card.png) |
 
+**Symbol rain** — [`rain`](rain/): fullscreen saver with the assembling 7×9 clock (1280×720 preview) and the
+desktop rain card (320×252):
+
+| Fullscreen saver | Desktop card |
+|---|---|
+| ![Symbol rain fullscreen saver](screenshots/rain-screen.png) | ![Symbol rain desktop card](screenshots/rain-card.png) |
+
 ## Installation
 
 ### Git source (recommended)
@@ -101,12 +116,13 @@ noctalia msg plugins source add mono-ascii git https://github.com/MaximRock/noct
 noctalia msg plugins enable maximrock/cpu
 noctalia msg plugins enable maximrock/anim
 noctalia msg plugins enable maximrock/saver
+noctalia msg plugins enable maximrock/rain
 ```
 
 The repo root contains a [`catalog.toml`](catalog.toml), so the source is listed and compat-checked
 without a full clone. Enabling a plugin exports just that plugin's directory from the source cache.
-For `saver`, enabling the plugin is enough for the fullscreen idle board; place `maximrock/saver:card`
-separately if you also want the desktop card.
+For `saver` and `rain`, enabling the plugin is enough for the fullscreen idle layer; place
+`maximrock/saver:card` or `maximrock/rain:card` separately if you also want the desktop card.
 
 ### Local path source (development)
 
@@ -144,12 +160,13 @@ The flake exposes a Home Manager module that declares the repo as a **path sourc
 
   noctalia-mono-ascii = {
     enable = true;
-    # plugins = [ "cpu" "ram" "gpu" "system" "nixos" "net" "github" "clock" "disk" "anim" "saver" ];  # default: all
+    # plugins = [ "cpu" "ram" "gpu" "system" "nixos" "net" "github" "clock" "disk" "anim" "saver" "rain" ];  # default: all
     settings = {
       cpu.update_ms = 1000;
       anim.fps = 12;
       anim.tree_style = "cyber";
-      saver.timeout_min = 2;
+      saver.timeout_min = 0;
+      rain.timeout_min = 2;
     };
   };
 }
@@ -187,15 +204,23 @@ tree_style = "cyber"
 snow = true
 
 [plugin_settings."maximrock/saver"]
-timeout_min = 2
+timeout_min = 0
 width = 560
 show_stats = true
 animate = true
+
+[plugin_settings."maximrock/rain"]
+timeout_min = 2
+rain_alphabet = "classic"
+rain_glyphs = "all"
+rain_color = "classic"
+show_clock = true
 ```
 
-The `saver` plugin settings apply to both the fullscreen board and the card; `width` and `transparency`
-only affect the card (the saver is always opaque). The card is optional and placed like any other desktop
-widget (`type = "maximrock/saver:card"`).
+The `saver` and `rain` settings apply to both the fullscreen layer and the card; `width` and `transparency`
+only affect the card (the saver/rain layer is always opaque). The cards are optional and placed like any
+other desktop widget (`type = "maximrock/saver:card"` / `"maximrock/rain:card"`). `timeout_min = 0`
+disables the fullscreen saver of that plugin and keeps only its card.
 
 Widget **placement** (position, size, rotation) is host-owned: place cards in the desktop-widgets edit
 mode or declaratively:
@@ -228,12 +253,14 @@ cy = 300.0
 | `justify` | string | `""` | Content justification: `start`, `center`, `end`, `space_between`, … |
 
 Per-plugin settings (`update_ms`, `show_temp`, `cores`, `path`, `interface`, `rows`, …) are listed in
-each plugin's [README](cpu/). `anim`, `github`, `clock` and `saver` have a smaller common set (`font`,
+each plugin's [README](cpu/). `anim`, `github`, `clock`, `saver` and `rain` have a smaller common set (`font`,
 `accent`, `transparency`, `width`, `radius`, `min_height`, `justify`): `anim` adds `fps`, `animate`, `snow`,
 `show_header`, `tree_style`, `snowman_style`; `github` adds `username`, `update_ms`, `graph_weeks`,
 `show_graph`, `show_events`, `show_profile`, `animate`, `fps`; `clock` adds `show_date`,
 `show_seconds`, `use_24h`, `animate`; `saver` adds `timeout_min`, `show_stats`, `animate`, and its card
-width defaults to `560` (range `420..2000`).
+width defaults to `560` (range `420..2000`); `rain` adds `timeout_min`, `animate`, `fps`, `show_clock`,
+`show_header`, `rain_alphabet`, `rain_glyphs`, `rain_color`, and its card width defaults to `320`
+(range `160..2000`).
 
 ## Development
 

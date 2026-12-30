@@ -3,15 +3,15 @@
 [![CI](https://github.com/MaximRock/noctalia-mono-ascii/actions/workflows/ci.yml/badge.svg)](https://github.com/MaximRock/noctalia-mono-ascii/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-**Mono-ascii** desktop-виджеты и полноэкранная заставка «ночное табло» для оболочки
-[Noctalia](https://github.com/noctalia-dev/noctalia): системные метрики, активность GitHub,
-часы-«линейка дня», анимированный декор и крупная карточка ночного табло — по мотивам
+**Mono-ascii** desktop-виджеты, полноэкранная заставка «ночное табло» и заставка «дождь из символов» для
+оболочки [Noctalia](https://github.com/noctalia-dev/noctalia): системные метрики, активность GitHub,
+часы-«линейка дня», анимированный декор, крупная карточка ночного табло и матричный дождь — по мотивам
 [`zen-dix/mono-ascii`](https://github.com/zen-dix/mono-ascii).
 
 > English version: [README.md](README.md).
 
-Большинство плагинов — **desktop-виджеты** на декларативных `ui.*`-деревьях Noctalia; `saver` также
-несёт полноэкранный слой по простою (`service` + `layer`) и крупную карточку в одном плагине. Каждый
+Большинство плагинов — **desktop-виджеты** на декларативных `ui.*`-деревьях Noctalia; `saver` и `rain`
+также несут полноэкранные слои по простою (`service` + `layer`) вместе со своими карточками. Каждый
 плагин несёт `plugin.toml`, скрипты и `translations/{en,ru}.json`, поэтому подписи настроек и надписи
 на экране следуют языку Noctalia.
 
@@ -30,6 +30,7 @@
 | [`clock`](clock/) | `time` | крупное время, анимированная линейка суток на 24 часа и линейка текущего часа, дата и остаток до полуночи | 22 | info |
 | [`anim`](anim/) | `tree`, `snowman` | анимированная ёлка (мигающая звезда, игрушки, снег) и подмигивающий снеговик | 22 | anim |
 | [`saver`](saver/) | `watch`, `board`, `card` | полноэкранное ночное табло по простою (блочные часы, анимированные линейки DAY/HOUR, системный футер) и крупная карточка на рабочий стол | 36 | anim |
+| [`rain`](rain/) | `watch`, `screen`, `card` | полноэкранный матричный дождь по простою с часами 7×9, собираемыми из падающих символов, и карточка дождя с алфавитами, фильтрами и цветами | 36 | anim |
 
 Примечания:
 
@@ -38,7 +39,7 @@
 - Клик по карточке переключает **обзор** ↔ **детальный вид**; клик по карточке `anim`
   меняет стиль. Карточки `clock` и `saver` информационные, клик ничего не делает.
 - `gpu` и `system` требуют plugin API 46 (включают мониторинг GPU через
-  `noctalia.setGpuMonitoring`); `saver` требует plugin API 36 (`[[layer]]` +
+  `noctalia.setGpuMonitoring`); `saver` и `rain` требуют plugin API 36 (`[[layer]]` +
   `noctalia.idle.watch`); `nixos` и `github` требуют plugin API 24 для argv-вызовов
   `noctalia.runAsync`. Noctalia 5.6.0 поддерживает API до 56.
 - **`maximrock/saver` — одновременно заставка и карточка.** При включении плагина запускается
@@ -48,6 +49,13 @@
   больше остальных карточек. Слой лежит выше обычных окон, но ниже lockscreen; idle-инхибиторы
   (видео, caffeine) уважаются. Если заменяете собственную idle-заставку Noctalia (например,
   `matrix` с `foot -e neo` в `.dotfiles`), отключите её и поставьте `saver.timeout_min = 2`.
+- **`maximrock/rain` — отдельный плагин дождя из символов.** При включении запускается сервис `watch`:
+  после `timeout_min` минут бездействия слой `screen` заполняет все выходы дождём и собирает в правом
+  верхнем углу часы 7×9 (изменившиеся разряды рассыпаются и собираются заново на смене минуты).
+  `rain_alphabet` выбирает `classic`, `japanese`, `chinese`, `latin`, `russian`, `terminal` или `mixed`;
+  `rain_glyphs` фильтрует `letters`, `symbols` или `all`; `rain_color` — фосфорно-зелёный `classic` или
+  акцент темы `accent`. `timeout_min = 0` оставляет только карточку (`maximrock/rain:card`) без заставки;
+  это работает и в `saver`, и в `rain`, чтобы две карточки могли жить вместе, а заставка была одна.
 - **`maximrock/github` использует только публичные данные GitHub** (без токена и `gh`): календарь
   вкладов разбирается с публичной страницы contributions, профиль и события — из
   неаутентифицированного REST API; результаты кэшируются в `pluginDataDir()/github-cache.json`.
@@ -88,6 +96,13 @@
 |---|---|
 | ![Полноэкранная заставка «ночное табло»](screenshots/saver.png) | ![Карточка «ночное табло»](screenshots/saver-card.png) |
 
+**Дождь из символов** — [`rain`](rain/): полноэкранная заставка со сборкой часов 7×9 (превью 1280×720) и
+карточка дождя (320×252):
+
+| Заставка | Карточка |
+|---|---|
+| ![Заставка «дождь из символов»](screenshots/rain-screen.png) | ![Карточка «дождь из символов»](screenshots/rain-card.png) |
+
 ## Установка
 
 ### Git-источник (рекомендуется)
@@ -102,12 +117,13 @@ noctalia msg plugins source add mono-ascii git https://github.com/MaximRock/noct
 noctalia msg plugins enable maximrock/cpu
 noctalia msg plugins enable maximrock/anim
 noctalia msg plugins enable maximrock/saver
+noctalia msg plugins enable maximrock/rain
 ```
 
 В корне репозитория есть [`catalog.toml`](catalog.toml), поэтому источник виден и проверяется на
 совместимость без полного клона. Включение плагина экспортирует из кэша источника только каталог
-этого плагина. Для `saver` достаточно включить плагин — заставка по простою заработает сама; карточку
-`maximrock/saver:card` ставьте на рабочий стол отдельно, если она нужна.
+этого плагина. Для `saver` и `rain` достаточно включить плагин — заставка по простою заработает сама; карточки
+`maximrock/saver:card` и `maximrock/rain:card` ставьте на рабочий стол отдельно, если они нужны.
 
 ### Локальный path-источник (разработка)
 
@@ -145,12 +161,13 @@ Path-источник для Noctalia read-only; правки `.luau` подхв
 
   noctalia-mono-ascii = {
     enable = true;
-    # plugins = [ "cpu" "ram" "gpu" "system" "nixos" "net" "github" "clock" "disk" "anim" "saver" ];  # по умолчанию: все
+    # plugins = [ "cpu" "ram" "gpu" "system" "nixos" "net" "github" "clock" "disk" "anim" "saver" "rain" ];  # по умолчанию: все
     settings = {
       cpu.update_ms = 1000;
       anim.fps = 12;
       anim.tree_style = "cyber";
-      saver.timeout_min = 2;
+      saver.timeout_min = 0;
+      rain.timeout_min = 2;
     };
   };
 }
@@ -188,15 +205,23 @@ tree_style = "cyber"
 snow = true
 
 [plugin_settings."maximrock/saver"]
-timeout_min = 2
+timeout_min = 0
 width = 560
 show_stats = true
 animate = true
+
+[plugin_settings."maximrock/rain"]
+timeout_min = 2
+rain_alphabet = "classic"
+rain_glyphs = "all"
+rain_color = "classic"
+show_clock = true
 ```
 
-Настройки `saver` действуют и на заставку, и на карточку; `width` и `transparency` влияют только на
-карточку (заставка всегда непрозрачная). Карточка необязательна и размещается как обычный desktop-виджет
-(`type = "maximrock/saver:card"`).
+Настройки `saver` и `rain` действуют и на заставку, и на карточку; `width` и `transparency` влияют
+только на карточку (заставка всегда непрозрачная). Карточки необязательны и размещаются как обычные
+desktop-виджеты (`type = "maximrock/saver:card"` / `"maximrock/rain:card"`). `timeout_min = 0` отключает
+заставку плагина и оставляет только его карточку.
 
 **Размещение** карточек (позиция, размер, поворот) управляется оболочкой: режим редактирования
 desktop-виджетов или декларативно:
@@ -229,12 +254,13 @@ cy = 300.0
 | `justify` | string | `""` | Выравнивание содержимого: `start`, `center`, `end`, `space_between`, … |
 
 Настройки конкретных плагинов (`update_ms`, `show_temp`, `cores`, `path`, `interface`, `rows`, …)
-перечислены в README каждого плагина. У `anim`, `github`, `clock` и `saver` общий набор меньше
+перечислены в README каждого плагина. У `anim`, `github`, `clock`, `saver` и `rain` общий набор меньше
 (`font`, `accent`, `transparency`, `width`, `radius`, `min_height`, `justify`): `anim` добавляет `fps`,
 `animate`, `snow`, `show_header`, `tree_style`, `snowman_style`; `github` — `username`, `update_ms`,
 `graph_weeks`, `show_graph`, `show_events`, `show_profile`, `animate`, `fps`; `clock` — `show_date`,
-`show_seconds`, `use_24h`, `animate`; `saver` — `timeout_min`, `show_stats`, `animate`, а ширина его
-карточки по умолчанию `560` (диапазон `420..2000`).
+`show_seconds`, `use_24h`, `animate`; `saver` — `timeout_min`, `show_stats`, `animate`, ширина карточки
+`560` (`420..2000`); `rain` — `timeout_min`, `animate`, `fps`, `show_clock`, `show_header`,
+`rain_alphabet`, `rain_glyphs`, `rain_color`, ширина карточки `320` (`160..2000`).
 
 ## Разработка
 

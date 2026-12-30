@@ -3,7 +3,7 @@
 # `source` is the path to the repository root (passed by flake.nix via
 # `self.outPath`). It becomes a Noctalia `path` plugin source, so Noctalia
 # discovers the plugin directories (cpu/, disk/, ram/, gpu/, system/, nixos/,
-# net/, github/, anim/, clock/, saver/) directly from the Nix store.
+# net/, github/, anim/, clock/, saver/, rain/) directly from the Nix store.
 { source }:
 { config, lib, ... }:
 let
@@ -21,6 +21,7 @@ let
     "clock"
     "anim"
     "saver"
+    "rain"
   ];
 
   # Only write plugin_settings for plugins that are actually enabled.

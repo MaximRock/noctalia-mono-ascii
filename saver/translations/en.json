@@ -14,7 +14,7 @@
   "justify": "Justification",
   "justify_desc": "Card content justification: 'start', 'center', 'end', 'space_between', 'space_around', 'space_evenly'.",
   "timeout_min": "Idle timeout (min)",
-  "timeout_min_desc": "Minutes of inactivity before the fullscreen saver appears.",
+  "timeout_min_desc": "Minutes of inactivity before the fullscreen saver appears (0 = card only, no saver).",
   "show_stats": "Show system stats",
   "show_stats_desc": "Show NixOS generation, uptime, CPU, RAM and network in the footer.",
   "animate": "Animation",

@@ -1,0 +1,164 @@
+id = "maximrock/rain"
+name = "Symbol rain"
+version = "1.0.0"
+plugin_api = 36
+author = "maximrock"
+license = "MIT"
+dependencies = []
+tags = ["service", "animation", "fun"]
+icon = "cloud-rain"
+description = "Fullscreen mono-ascii matrix rain after idle plus a desktop rain card with alphabets, glyph filters and colours."
+
+# Common compact appearance settings (font/accent + card-only card look)
+[[setting]]
+key = "font"
+type = "string"
+label_key = "font"
+description_key = "font_desc"
+default = "FiraCode Nerd Font Mono"
+
+[[setting]]
+key = "accent"
+type = "string"
+label_key = "accent"
+description_key = "accent_desc"
+default = "primary"
+
+[[setting]]
+key = "transparency"
+type = "int"
+label_key = "transparency"
+description_key = "transparency_desc"
+default = 30
+min = 0
+max = 100
+
+[[setting]]
+key = "width"
+type = "int"
+label_key = "width"
+description_key = "width_desc"
+default = 320
+min = 160
+max = 2000
+
+[[setting]]
+key = "radius"
+type = "int"
+label_key = "radius"
+description_key = "radius_desc"
+default = 16
+min = 0
+max = 128
+
+[[setting]]
+key = "min_height"
+type = "int"
+label_key = "min_height"
+description_key = "min_height_desc"
+default = 0
+min = 0
+max = 4000
+
+[[setting]]
+key = "justify"
+type = "string"
+label_key = "justify"
+description_key = "justify_desc"
+default = ""
+
+# Rain-specific settings
+[[setting]]
+key = "timeout_min"
+type = "int"
+label_key = "timeout_min"
+description_key = "timeout_min_desc"
+default = 10
+min = 0
+max = 240
+
+[[setting]]
+key = "animate"
+type = "bool"
+label_key = "animate"
+description_key = "animate_desc"
+default = true
+
+[[setting]]
+key = "fps"
+type = "int"
+label_key = "fps"
+description_key = "fps_desc"
+default = 6
+min = 1
+max = 30
+
+[[setting]]
+key = "show_clock"
+type = "bool"
+label_key = "show_clock"
+description_key = "show_clock_desc"
+default = true
+
+[[setting]]
+key = "show_header"
+type = "bool"
+label_key = "show_header"
+description_key = "show_header_desc"
+default = true
+
+[[setting]]
+key = "rain_alphabet"
+type = "select"
+label_key = "rain_alphabet"
+description_key = "rain_alphabet_desc"
+default = "classic"
+options = [
+  { value = "classic", label_key = "alphabet_classic" },
+  { value = "japanese", label_key = "alphabet_japanese" },
+  { value = "chinese", label_key = "alphabet_chinese" },
+  { value = "latin", label_key = "alphabet_latin" },
+  { value = "russian", label_key = "alphabet_russian" },
+  { value = "terminal", label_key = "alphabet_terminal" },
+  { value = "mixed", label_key = "alphabet_mixed" },
+]
+
+[[setting]]
+key = "rain_glyphs"
+type = "select"
+label_key = "rain_glyphs"
+description_key = "rain_glyphs_desc"
+default = "all"
+options = [
+  { value = "letters", label_key = "glyphs_letters" },
+  { value = "symbols", label_key = "glyphs_symbols" },
+  { value = "all", label_key = "glyphs_all" },
+]
+
+[[setting]]
+key = "rain_color"
+type = "select"
+label_key = "rain_color"
+description_key = "rain_color_desc"
+default = "classic"
+options = [
+  { value = "classic", label_key = "color_classic" },
+  { value = "accent", label_key = "color_accent" },
+]
+
+[[service]]
+id = "watch"
+entry = "service.luau"
+
+[[layer]]
+id = "screen"
+entry = "screen.luau"
+layer = "overlay"
+anchors = ["top", "bottom", "left", "right"]
+exclusive_zone = -1
+keyboard = "exclusive"
+output = "all"
+
+[[desktop_widget]]
+id = "card"
+entry = "card.luau"

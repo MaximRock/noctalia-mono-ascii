@@ -90,9 +90,20 @@ return {
   },
   saver = {
     width = 560,               -- ширина карточки (заставка игнорирует); больше остальных карточек
-    timeout_min = 10,          -- простой в минутах до показа заставки (1..240)
+    timeout_min = 10,          -- простой в минутах до показа заставки (0 = только карточка, 1..240)
     show_stats = true,         -- системная строка в футере (заставка и карточка)
     animate = true,            -- волна DAY/HOUR, пульс маркера, двоеточие
+  },
+  rain = {
+    width = 320,               -- ширина карточки дождя
+    timeout_min = 10,          -- простой в минутах до заставки (0 = только карточка)
+    animate = true,            -- анимация дождя и сборки часов
+    fps = 6,                   -- кадров в секунду (1..30)
+    show_clock = true,         -- часы в правом верхнем углу заставки
+    show_header = true,        -- заголовок карточки
+    rain_alphabet = "classic", -- classic | japanese | chinese | latin | russian | terminal | mixed
+    rain_glyphs = "all",       -- letters | symbols | all
+    rain_color = "classic",    -- classic | accent
   },
   anim = {
     fps = 4,                   -- 12 кадров при 4 fps = спокойный цикл 3 с

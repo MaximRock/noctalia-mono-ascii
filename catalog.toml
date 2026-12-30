@@ -132,3 +132,15 @@ description = "Fullscreen mono-ascii night board after idle and a large desktop 
 plugin_api = 36
 tags = ["service", "animation", "fun"]
 dependencies = []
+
+[[plugin]]
+id = "maximrock/rain"
+name = "Symbol rain"
+version = "1.0.0"
+author = "maximrock"
+license = "MIT"
+icon = "cloud-rain"
+description = "Fullscreen mono-ascii matrix rain after idle plus a desktop rain card with alphabets, glyph filters and colours."
+plugin_api = 36
+tags = ["service", "animation", "fun"]
+dependencies = []
