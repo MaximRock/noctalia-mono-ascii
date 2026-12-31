@@ -28,7 +28,7 @@ Noctalia's language.
 | [`clock`](clock/) | `time` | large time with an animated 24-hour day ruler and current-hour ruler, date and countdown to midnight | 22 | info |
 | [`anim`](anim/) | `tree`, `snowman` | animated Christmas tree (blinking star, ornaments, snow) and a winking snowman | 22 | anim |
 | [`saver`](saver/) | `watch`, `board`, `card` | fullscreen idle night board (block clock, animated DAY/HOUR rulers, system footer) and a large desktop card | 36 | anim |
-| [`rain`](rain/) | `watch`, `screen`, `card` | fullscreen classic Matrix rain after idle with a centred bold `HH:MM:SS` clock of matrix glyph cells that falling symbols pass through and lock into, plus the desktop rain card with alphabets, filters and colours | 36 | anim |
+| [`rain`](rain/) | `watch`, `screen`, `card` | fullscreen dense classic Matrix rain after idle with a centred thin `HH:MM:SS` clock of small matrix glyph cells that falling symbols pass through and lock into, plus the desktop rain card with alphabets, filters and colours | 36 | anim |
 
 Notes:
 
@@ -47,14 +47,15 @@ Notes:
   lock surfaces; idle inhibitors (video, caffeine) are honored. If you replace Noctalia's own idle behavior
   (for example the `matrix` `foot -e neo` saver in `.dotfiles`), disable that behavior and set
   `saver.timeout_min = 2`.
-- **`maximrock/rain` is the separate classic Matrix rain plugin.** The saver uses the heavy-typeface
-  Matrix-clock style: a fine grid of `neo`-style streams, with a large centred `HH:MM:SS`
-  clock whose heavy-typeface digit shape (sampled from DejaVu Sans Bold) is filled with bold matrix glyph
-  cells. Symbols fall from above through the background rain, drift, land and stay locked in the clock
-  mask; cells glitch and flash, removed cells fly out and fade, the colon re-drops as it blinks, and the
-  localised date under the clock decodes from random symbols. Seconds are shown, so changed digits
-  re-form continuously. The screen uses the neo green palette dimmed for contrast; the desktop card
-  (`maximrock/rain:card`) is unchanged and keeps its brighter neo styling. `rain_alphabet` chooses
+- **`maximrock/rain` is the separate classic Matrix rain plugin.** The saver uses a fine, dense
+  `neo`-style grid with small glyphs and a large centred `HH:MM:SS` clock whose thin digit shape
+  (sampled from DejaVu Sans Regular) is filled with regular-weight matrix glyph cells. The clock
+  band is kept clear of ambient rain so the thin digits stay crisp, while falling symbols pass
+  through the clock, drift, land and stay locked in its mask. Cells glitch and flash, removed cells
+  fly out and fade, the colon re-drops as it blinks, and the localised date under the clock decodes
+  from random symbols. Seconds are shown, so changed digits re-form continuously. The screen uses
+  the neo green palette dimmed for contrast; the desktop card (`maximrock/rain:card`) is unchanged
+  and keeps its brighter neo styling. `rain_alphabet` chooses
   `classic`, `japanese`, `chinese`, `latin`, `russian`, `terminal` or `mixed`; `rain_glyphs` filters
   `letters`, `symbols` or `all`; `rain_color` selects classic Matrix green (neo palette) or the theme
   `accent`. Set `timeout_min = 0` to use only its card without the fullscreen saver; this works in both
@@ -128,7 +129,7 @@ The repo root contains a [`catalog.toml`](catalog.toml), so the source is listed
 without a full clone. Enabling a plugin exports just that plugin's directory from the source cache.
 For `saver` and `rain`, enabling the plugin is enough for the fullscreen idle layer; place
 `maximrock/saver:card` or `maximrock/rain:card` separately if you also want the desktop card.
-Show or hide the `rain` saver immediately without waiting for idle (also with `timeout_min = 0`; a manually shown saver stays until `hide`):
+Show or hide the `rain` saver immediately without waiting for idle (also with `timeout_min = 0`). A manually shown saver closes on a click anywhere or on typing / Enter; `hide` always closes it immediately:
 
 ```sh
 noctalia msg plugin maximrock/rain:watch all show

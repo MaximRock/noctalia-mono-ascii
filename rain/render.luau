@@ -11,8 +11,8 @@ local M = {}
 local SCREEN_DENSITY = 0.52
 local SCREEN_SPEED_MIN = 4.5
 local SCREEN_SPEED_MAX = 12.0
-local SCREEN_TRAIL_LO = 0.30
-local SCREEN_TRAIL_HI = 0.26
+local SCREEN_TRAIL_LO = 0.45
+local SCREEN_TRAIL_HI = 0.25
 local CARD_DENSITY = 1.0
 
 local function label(view, props)
@@ -59,10 +59,6 @@ function M.dateTag(t)
     weekdayText(t and t.wday), day, month, year, mono.tr("week_word"), week)
 end
 
-local function isBlankCell(ch, blank)
-  return ch == nil or ch == "" or ch == " " or ch == "　" or ch == blank
-end
-
 -- Build one ui.row from a range of a grid row. Spaces are merged into the
 -- previous colour run so a row needs only a few labels.
 local function renderRow(view, cells, colors, fontSize, font, blank, from, to, rowHeight, weight)
@@ -70,46 +66,45 @@ local function renderRow(view, cells, colors, fontSize, font, blank, from, to, r
   local last = to or #cells
   local base = "on_surface"
   local runs = {}
-  local currentColor = nil
-  local currentText = {}
-  local lastColor = base
-  -- Start from the first visible glyph colour so leading blanks do not need
-  -- a separate label.
-  for i = first, last do
-    if not isBlankCell(cells[i], blank) and colors[i] ~= nil then
-      lastColor = colors[i]
-      break
+  if last >= first then
+    local lastColor = base
+    -- Start from the first visible glyph colour so leading blanks do not need
+    -- a separate label.
+    for i = first, last do
+      local ch = cells[i] or blank
+      if ch ~= "" and ch ~= " " and ch ~= "　" and ch ~= blank and colors[i] ~= nil then
+        lastColor = colors[i]
+        break
+      end
     end
-  end
-  for i = first, last do
-    local ch = cells[i] or blank
-    local blankish = isBlankCell(ch, blank)
-    local col = colors[i]
-    if not blankish and col ~= nil then lastColor = col end
-    local useColor = lastColor or base
-    if currentColor == nil then currentColor = useColor end
-    if useColor ~= currentColor then
-      if #currentText > 0 then
+    local currentColor = nil
+    local runStart = first
+    local weightTable = type(weight) == "table"
+    for i = first, last do
+      local ch = cells[i] or blank
+      local blankish = ch == "" or ch == " " or ch == "　" or ch == blank
+      local col = colors[i]
+      if not blankish and col ~= nil then lastColor = col end
+      local useColor = lastColor or base
+      if currentColor == nil then currentColor = useColor end
+      if useColor ~= currentColor then
         local runWeight = weight
-        if type(weight) == "table" then runWeight = weight[currentColor] end
+        if weightTable then runWeight = weight[currentColor] end
         runs[#runs + 1] = label(view, {
-          text = table.concat(currentText),
+          text = table.concat(cells, "", runStart, i - 1),
           fontSize = fontSize,
           color = currentColor,
           fontFamily = font,
           fontWeight = runWeight,
         })
+        currentColor = useColor
+        runStart = i
       end
-      currentColor = useColor
-      currentText = {}
     end
-    currentText[#currentText + 1] = ch
-  end
-  if #currentText > 0 then
     local runWeight = weight
-    if type(weight) == "table" then runWeight = weight[currentColor] end
+    if weightTable then runWeight = weight[currentColor] end
     runs[#runs + 1] = label(view, {
-      text = table.concat(currentText),
+      text = table.concat(cells, "", runStart, last),
       fontSize = fontSize,
       color = currentColor or base,
       fontFamily = font,
@@ -124,8 +119,17 @@ local function renderRow(view, cells, colors, fontSize, font, blank, from, to, r
   return ui.row(rowProps, runs)
 end
 
+local paletteCache = {}
 local function screenPalette(view)
-  return model.palette(view, mono.withAlpha)
+  local mode = model.normalizeColor(view.rain_color)
+  local accent = type(view.accent) == "string" and view.accent ~= "" and view.accent or "primary"
+  local key = mode .. ":" .. accent
+  local palette = paletteCache[key]
+  if palette == nil then
+    palette = model.palette(view, mono.withAlpha)
+    paletteCache[key] = palette
+  end
+  return palette
 end
 
 local function newGrid(rows, cols, blank)
@@ -175,24 +179,94 @@ local function fillRain(state, rows, cols, cellW, palette, t, chars, colors)
   end
 end
 
+local screenGridCache = {}
+local screenStateCache = {}
+local clockPoolCache = {}
+
+local function screenGrid(rows, cols, blank)
+  local key = rows .. ":" .. cols
+  local g = screenGridCache[key]
+  if g == nil then
+    local chars, colors = newGrid(rows, cols, blank)
+    g = { chars = chars, colors = colors }
+    screenGridCache[key] = g
+    return chars, colors
+  end
+  local chars, colors = g.chars, g.colors
+  for r = 1, rows do
+    local cr, co = chars[r], colors[r]
+    for c = 1, cols do cr[c] = blank; co[c] = nil end
+  end
+  return chars, colors
+end
+
+local function screenState(cols, rows, alphabet, glyphs, seed)
+  local key = table.concat({ cols, rows, alphabet, tostring(glyphs or "all"), seed, SCREEN_DENSITY,
+    SCREEN_SPEED_MIN, SCREEN_SPEED_MAX, SCREEN_TRAIL_LO, SCREEN_TRAIL_HI }, ":")
+  local state = screenStateCache[key]
+  if state == nil then
+    state = model.newState(cols, rows, {
+      alphabet = alphabet,
+      glyphs = glyphs,
+      density = SCREEN_DENSITY,
+      seed = seed,
+      speedMin = SCREEN_SPEED_MIN,
+      speedMax = SCREEN_SPEED_MAX,
+      trailLo = SCREEN_TRAIL_LO,
+      trailHi = SCREEN_TRAIL_HI,
+      gapMin = 1,
+      gapMax = 2,
+    })
+    state.glyphIndex = {}
+    state.glyphStamp = {}
+    screenStateCache[key] = state
+  end
+  return state
+end
+
+local function screenClockPool(glyphs, font)
+  local key = tostring(glyphs or "all") .. ":" .. tostring(font)
+  local pool = clockPoolCache[key]
+  if pool == nil then
+    pool = model.clockPool(glyphs, font)
+    clockPoolCache[key] = pool
+  end
+  return pool
+end
+
 -- Screen rain on half-cell units: every unit has the same advance (0.5em for
 -- Noto, 0.615em for Fira). Wide CJK glyphs take a glyph unit followed by an
 -- empty placeholder unit (0em); halfwidth glyphs are padded with one space.
-local function fillScreenRain(state, rows, cols, cellW, palette, t, chars, colors)
+-- skip = { r0, r1, c0, c1 } leaves the clock band empty for overlayClock.
+local function fillScreenRain(state, rows, cols, cellW, palette, t, chars, colors, skip)
   local tick = math.floor(t * 3)
   local seed = state.seed
   local pool = state.pool
   local poolSize = state.poolSize
+  local hash = model.hash
+  local tickPart = tick * 83492791
+  local seedPart = seed * 2654435761
+  local MOD = 2147483647
   local headColor = palette.screenHead or palette.levels[1]
-  local tailColor = palette.screenTail or palette.levels[3]
-  local screenPal = palette
-  if palette.screenBodyShades then
-    screenPal = {}
-    for k, v in pairs(palette) do screenPal[k] = v end
-    screenPal.bodyShades = palette.screenBodyShades
+  local bodyByRow = state.bodyByRow
+  if bodyByRow == nil or state.bodyByRowPalette ~= palette or state.bodyByRowRows ~= rows then
+    local shades = palette.screenBodyShades or palette.bodyShades or palette.levels
+    local shadeN = #shades
+    bodyByRow = {}
+    for r = 1, rows do
+      local idx = (hash(r, 91, 0, 17) % shadeN) + 1
+      bodyByRow[r] = shades[idx] or palette.levels[2]
+    end
+    state.bodyByRow = bodyByRow
+    state.bodyByRowPalette = palette
+    state.bodyByRowRows = rows
   end
-  local bodyByRow = {}
-  for r = 1, rows do bodyByRow[r] = model.bodyColor(screenPal, r) end
+  local glyphIndex = state.glyphIndex
+  local glyphStamp = state.glyphStamp
+  local skipR0, skipR1, skipC0, skipC1
+  if skip then
+    skipR0, skipR1, skipC0, skipC1 = skip.r0, skip.r1, skip.c0, skip.c1
+  end
   for col = 1, cols do
     local c = state.columns[col]
     if c.active then
@@ -200,30 +274,57 @@ local function fillScreenRain(state, rows, cols, cellW, palette, t, chars, color
       local head = math.floor(pos - c.trail)
       local trail = c.trail
       local u = (col - 1) * cellW + 1
-      for dist = 0, trail - 1 do
-        local row = head - dist
-        if row >= 1 and row <= rows then
-          local idx = model.hash(col, row, tick, seed) % poolSize + 1
-          local glyph = pool[idx]
-          local cr = chars[row]
-          local co = colors[row]
-          local color
-          if dist == 0 then color = headColor
-          elseif dist >= trail - 1 then color = tailColor
-          else color = bodyByRow[row] end
-          if cellW == 2 then
-            cr[u] = glyph
-            co[u] = color
-            if model.glyphCells(glyph) >= 2 then
-              cr[u + 1] = ""
+      local d0 = head - rows
+      if d0 < 0 then d0 = 0 end
+      local d1 = head - 1
+      if d1 > trail - 1 then d1 = trail - 1 end
+      local colInBand = false
+      if skipR0 ~= nil then
+        if cellW == 1 then
+          colInBand = u >= skipC0 and u <= skipC1
+        else
+          colInBand = u <= skipC1 and u + 1 >= skipC0
+        end
+      end
+      if d0 <= d1 then
+        local row = head - d0
+        local slot = (row - 1) * cols + col
+        local rowPart = row * 19349663
+        local colPart = col * 73856093
+        local glyphCells = model.glyphCells
+        for dist = d0, d1 do
+          if not (colInBand and row >= skipR0 and row <= skipR1) then
+            local idx
+            if glyphStamp[slot] ~= tick then
+              local x = (colPart + rowPart + tickPart + seedPart) % MOD
+              x = (x * 1103515245 + 12345) % MOD
+              idx = x % poolSize
+              glyphIndex[slot] = idx
+              glyphStamp[slot] = tick
             else
-              cr[u + 1] = " "
+              idx = glyphIndex[slot]
             end
-            co[u + 1] = color
-          else
-            cr[u] = glyph
-            co[u] = color
+            local glyph = pool[idx + 1]
+            local cr = chars[row]
+            local co = colors[row]
+            local color = dist == 0 and headColor or bodyByRow[row]
+            if cellW == 2 then
+              cr[u] = glyph
+              co[u] = color
+              if glyphCells(glyph) >= 2 then
+                cr[u + 1] = ""
+              else
+                cr[u + 1] = " "
+              end
+              co[u + 1] = color
+            else
+              cr[u] = glyph
+              co[u] = color
+            end
           end
+          row = row - 1
+          slot = slot - cols
+          rowPart = rowPart - 19349663
         end
       end
     end
@@ -239,14 +340,6 @@ local function clockKey(col, row)
   return col .. ":" .. row
 end
 
-local function layoutSignature(layout)
-  return table.concat({
-    layout.cols, layout.rows, layout.unitCols,
-    layout.clockStartCol, layout.clockTopRow,
-    layout.clockDigitCols, layout.clockColonCols, layout.clockRows,
-  }, ":")
-end
-
 local function clockCellPos(cell, t, layout)
   if cell.arrive <= 0 or t >= cell.t0 + cell.arrive then
     return cell.col, cell.row
@@ -259,14 +352,68 @@ local function clockCellPos(cell, t, layout)
 end
 
 local function clearClockState(clock)
-  clock.sig = nil
+  clock.sigCols = nil
+  clock.sigRows = nil
+  clock.sigUnitCols = nil
+  clock.sigStartCol = nil
+  clock.sigTopRow = nil
+  clock.sigDigitCols = nil
+  clock.sigColonCols = nil
+  clock.sigClockRows = nil
   clock.timeStr = nil
+  clock.cachedTimeStr = nil
+  clock.hour = nil
+  clock.min = nil
+  clock.sec = nil
   clock.colonOn = nil
   clock.cells = {}
+  clock.slotCells = nil
   clock.released = {}
   clock.static = nil
   clock.dateText = nil
   clock.dateStart = nil
+  clock.dateYear = nil
+  clock.dateMonth = nil
+  clock.dateDay = nil
+  clock.dateWday = nil
+end
+
+local function slotStartCol(layout, slot)
+  local d, c = layout.clockDigitCols, layout.clockColonCols
+  local base = layout.clockStartCol
+  if slot == 1 then return base end
+  if slot == 2 then return base + d end
+  if slot == 3 then return base + 2 * d end
+  if slot == 4 then return base + 2 * d + c end
+  if slot == 5 then return base + 3 * d + c end
+  if slot == 6 then return base + 4 * d + c end
+  if slot == 7 then return base + 4 * d + 2 * c end
+  return base + 5 * d + 2 * c
+end
+
+local function eachSlotTarget(slot, ch, colonOn, layout, callback)
+  if ch == ":" then
+    if not colonOn then return end
+    local mask = model.clockGlyphMask(":", layout.clockColonCols, layout.clockRows)
+    local cursor = slotStartCol(layout, slot)
+    for r = 1, layout.clockRows do
+      local row = mask[r]
+      local targetRow = layout.clockTopRow + r - 1
+      for c = 1, layout.clockColonCols do
+        if row[c] then callback(cursor + c - 1, targetRow) end
+      end
+    end
+  else
+    local mask = model.clockGlyphMask(ch, layout.clockDigitCols, layout.clockRows)
+    local cursor = slotStartCol(layout, slot)
+    for r = 1, layout.clockRows do
+      local row = mask[r]
+      local targetRow = layout.clockTopRow + r - 1
+      for c = 1, layout.clockDigitCols do
+        if row[c] then callback(cursor + c - 1, targetRow) end
+      end
+    end
+  end
 end
 
 -- Update the clock mask diff and its falling/locked cells. Returns the
@@ -274,15 +421,41 @@ end
 local function syncClock(clock, now, layout, animTime, animate, seed)
   if type(clock.cells) ~= "table" then clock.cells = {} end
   if type(clock.released) ~= "table" then clock.released = {} end
-  local sig = layoutSignature(layout)
-  if clock.sig ~= sig then
+  if clock.sigCols ~= layout.cols or clock.sigRows ~= layout.rows
+    or clock.sigUnitCols ~= layout.unitCols or clock.sigStartCol ~= layout.clockStartCol
+    or clock.sigTopRow ~= layout.clockTopRow or clock.sigDigitCols ~= layout.clockDigitCols
+    or clock.sigColonCols ~= layout.clockColonCols or clock.sigClockRows ~= layout.clockRows then
     clearClockState(clock)
-    clock.sig = sig
+    clock.sigCols = layout.cols
+    clock.sigRows = layout.rows
+    clock.sigUnitCols = layout.unitCols
+    clock.sigStartCol = layout.clockStartCol
+    clock.sigTopRow = layout.clockTopRow
+    clock.sigDigitCols = layout.clockDigitCols
+    clock.sigColonCols = layout.clockColonCols
+    clock.sigClockRows = layout.clockRows
   end
-  local timeStr = M.clockTextSeconds(now)
-  local dateStr = M.dateTag(now)
-  if clock.dateText ~= dateStr then
-    clock.dateText = dateStr
+  local hour = math.floor(tonumber(now.hour) or 0) % 24
+  local min = math.floor(tonumber(now.min) or 0) % 60
+  local sec = math.floor(tonumber(now.sec) or 0) % 60
+  if clock.cachedTimeStr == nil or clock.hour ~= hour or clock.min ~= min or clock.sec ~= sec then
+    clock.hour = hour
+    clock.min = min
+    clock.sec = sec
+    clock.cachedTimeStr = string.format("%02d:%02d:%02d", hour, min, sec)
+  end
+  local timeStr = clock.cachedTimeStr
+  local year = tonumber(now.year) or 1970
+  local month = tonumber(now.month) or 1
+  local day = tonumber(now.day) or 1
+  local wday = tonumber(now.wday) or 2
+  if clock.dateText == nil or clock.dateYear ~= year or clock.dateMonth ~= month
+    or clock.dateDay ~= day or clock.dateWday ~= wday then
+    clock.dateYear = year
+    clock.dateMonth = month
+    clock.dateDay = day
+    clock.dateWday = wday
+    clock.dateText = M.dateTag(now)
     clock.dateStart = animTime
     clock.dateSeed = (clock.dateSeed or 0) + 1
   end
@@ -304,6 +477,7 @@ local function syncClock(clock, now, layout, animTime, animate, seed)
         }
       end
       clock.cells = cells
+      clock.slotCells = nil
       clock.released = {}
       clock.timeStr = timeStr
       clock.colonOn = true
@@ -312,17 +486,15 @@ local function syncClock(clock, now, layout, animTime, animate, seed)
     end
     return 0
   end
-  local colonOn = ((math.floor(tonumber(now.sec) or 0)) % 2) == 0
+  local colonOn = (sec % 2) == 0
   if clock.static ~= false or clock.timeStr ~= timeStr or clock.colonOn ~= colonOn then
     if clock.static ~= false then
       clock.cells = {}
       clock.released = {}
+      clock.slotCells = {}
       clock.static = false
-    end
-    local targetList = model.clockTargets(timeStr, layout, colonOn)
-    local targetMap = {}
-    for _, t in ipairs(targetList) do
-      targetMap[clockKey(t.col, t.row)] = t
+    elseif type(clock.slotCells) ~= "table" then
+      clock.slotCells = {}
     end
     local changedSlot = {}
     if clock.timeStr == nil then
@@ -338,46 +510,57 @@ local function syncClock(clock, now, layout, animTime, animate, seed)
     end
     local epoch = (clock.epoch or 0) + 1
     clock.epoch = epoch
-    -- old cells of changed digits (and removed targets) fly out and fade
-    for key, cell in pairs(clock.cells) do
-      if not targetMap[key] or changedSlot[cell.slot or 0] then
-        local colF, rowF = clockCellPos(cell, animTime, layout)
-        local c0 = model.clamp(math.floor(colF + 0.5), 1, layout.unitCols)
-        local r0 = model.clamp(math.floor(rowF + 0.5), 1, layout.rows)
-        local h1 = model.hash(cell.col, cell.row, epoch, seed + 31)
-        local h2 = model.hash(cell.col, cell.row, epoch, seed + 59)
-        clock.released[#clock.released + 1] = {
-          col = c0,
-          row = r0,
-          t0 = animTime,
-          vx = ((h1 % 1000) / 1000 - 0.5) * 60 / layout.unitW,
-          vy0 = -(20 + (h2 % 1000) / 1000 * 60) / layout.linePx,
-          seed = cell.seed or (h1 % 1000),
-          glyphSeed = cell.glyphSeed or (h1 % 997),
-        }
-        clock.cells[key] = nil
-      end
-    end
-    -- new cells spawn as falling particles from above the screen
     local newCells = {}
-    for key, t in pairs(targetMap) do
-      if clock.cells[key] == nil then
-        local r1 = rand01(t.col, t.row, epoch, seed + 17)
-        local r2 = rand01(t.col, t.row, epoch, seed + 37)
-        local r3 = rand01(t.col, t.row, epoch, seed + 71)
-        local cell = {
-          col = t.col,
-          row = t.row,
-          slot = t.slot,
-          t0 = animTime,
-          arrive = 0.30 + r1 * 0.35,
-          startRow = -(1 + r2 * 6) - r3 * 0.35 * layout.rows,
-          ox = (r2 - 0.5) * 10,
-          seed = r3 * 1000,
-          glyphSeed = model.hash(t.col, t.row, epoch, seed + 113) % 997,
-        }
-        clock.cells[key] = cell
-        newCells[#newCells + 1] = cell
+    -- Only the slots whose character changed are released and rebuilt; the
+    -- rest of the clock stays locked in place.
+    for slot = 1, #timeStr do
+      if changedSlot[slot] then
+        local oldList = clock.slotCells[slot]
+        if oldList then
+          for _, cell in ipairs(oldList) do
+            if clock.cells[cell.key] == cell then clock.cells[cell.key] = nil end
+            local colF, rowF = clockCellPos(cell, animTime, layout)
+            local c0 = model.clamp(math.floor(colF + 0.5), 1, layout.unitCols)
+            local r0 = model.clamp(math.floor(rowF + 0.5), 1, layout.rows)
+            local h1 = model.hash(cell.col, cell.row, epoch, seed + 31)
+            local h2 = model.hash(cell.col, cell.row, epoch, seed + 59)
+            clock.released[#clock.released + 1] = {
+              col = c0,
+              row = r0,
+              t0 = animTime,
+              vx = ((h1 % 1000) / 1000 - 0.5) * 60 / layout.unitW,
+              vy0 = -(20 + (h2 % 1000) / 1000 * 60) / layout.linePx,
+              seed = cell.seed or (h1 % 1000),
+              glyphSeed = cell.glyphSeed or (h1 % 997),
+            }
+          end
+        end
+        local slotList = {}
+        clock.slotCells[slot] = slotList
+        local ch = timeStr:sub(slot, slot)
+        eachSlotTarget(slot, ch, colonOn, layout, function(col, row)
+          local key = clockKey(col, row)
+          if clock.cells[key] == nil then
+            local r1 = rand01(col, row, epoch, seed + 17)
+            local r2 = rand01(col, row, epoch, seed + 37)
+            local r3 = rand01(col, row, epoch, seed + 71)
+            local cell = {
+              key = key,
+              col = col,
+              row = row,
+              slot = slot,
+              t0 = animTime,
+              arrive = 0.30 + r1 * 0.35,
+              startRow = -(1 + r2 * 6) - r3 * 0.35 * layout.rows,
+              ox = (r2 - 0.5) * 10,
+              seed = r3 * 1000,
+              glyphSeed = model.hash(col, row, epoch, seed + 113) % 997,
+            }
+            clock.cells[key] = cell
+            slotList[#slotList + 1] = cell
+            newCells[#newCells + 1] = cell
+          end
+        end)
       end
     end
     -- lock contiguous horizontal runs together: the whole stroke segment
@@ -408,22 +591,43 @@ local function syncClock(clock, now, layout, animTime, animate, seed)
     clock.static = false
     clock.tickAnim = animTime
   end
-  -- prune released particles
-  local kept = {}
-  for _, rel in ipairs(clock.released) do
-    if animTime - rel.t0 < 1.0 then kept[#kept + 1] = rel end
+  -- prune released particles in place
+  local released = clock.released
+  local count = #released
+  if count > 0 then
+    local write = 0
+    for i = 1, count do
+      local rel = released[i]
+      if animTime - rel.t0 < 1.0 then
+        write = write + 1
+        released[write] = rel
+      end
+    end
+    for i = write + 1, count do released[i] = nil end
   end
-  clock.released = kept
   local tickAge = animTime - (clock.tickAnim or -10)
   if tickAge < 0 then tickAge = 0 end
   return math.exp(-4 * tickAge)
 end
 
 local function lockedGlyph(cell, pool, poolN, t, seed)
-  local period = 0.5 + ((cell.glyphSeed or 0) % 250) / 100
-  local offset = ((model.hash(cell.col, cell.row, 3, seed) % 1000) / 1000) * period
+  local period = cell.glyphPeriod
+  local offset = cell.glyphOffset
+  if period == nil or cell.glyphOffsetSeed ~= seed then
+    period = 0.5 + ((cell.glyphSeed or 0) % 250) / 100
+    offset = ((model.hash(cell.col, cell.row, 3, seed) % 1000) / 1000) * period
+    cell.glyphPeriod = period
+    cell.glyphOffset = offset
+    cell.glyphOffsetSeed = seed
+    cell.glyphEpoch = nil
+  end
   local epoch = math.floor((t + offset) / period)
-  return pool[model.hash(cell.col, cell.row, epoch, seed + 101) % poolN + 1]
+  if cell.glyphEpoch ~= epoch or cell.glyphPool ~= pool then
+    cell.glyphEpoch = epoch
+    cell.glyphPool = pool
+    cell.glyphCached = pool[model.hash(cell.col, cell.row, epoch, seed + 101) % poolN + 1]
+  end
+  return cell.glyphCached
 end
 
 -- Write a one-unit glyph into the screen grid, clearing whichever half of a
@@ -448,6 +652,8 @@ end
 local function overlayClock(clock, layout, palette, clockPool, chars, colors, bodyByRow, t, pulse, animate, seed)
   local poolN = #clockPool
   local clockColor = pulse > 0.45 and palette.clockFlash or palette.clock
+  local clockTop = layout.clockTopRow
+  local clockBottom = clockTop + layout.clockRows - 1
   local dropTick = math.floor(t * 6)
   for _, cell in pairs(clock.cells) do
     local lockAt = cell.lockAt or (cell.t0 + cell.arrive)
@@ -456,7 +662,8 @@ local function overlayClock(clock, layout, palette, clockPool, chars, colors, bo
       setUnit(chars, colors, cell.row, cell.col, glyph, clockColor, " ")
     elseif t >= cell.t0 + cell.arrive then
       local idx = model.hash(cell.col, cell.row, dropTick, seed + 251) % poolN + 1
-      local color = bodyByRow[cell.row] or palette.levels[2]
+      local inBand = cell.row >= clockTop and cell.row <= clockBottom
+      local color = inBand and clockColor or (bodyByRow[cell.row] or palette.levels[2])
       setUnit(chars, colors, cell.row, cell.col, clockPool[idx], color, " ")
     else
       local colF, rowF = clockCellPos(cell, t, layout)
@@ -467,7 +674,8 @@ local function overlayClock(clock, layout, palette, clockPool, chars, colors, bo
           local rr = row - tr
           if rr >= 1 and rr <= layout.rows then
             local idx = model.hash(cell.col, cell.row, dropTick + tr, seed + 211 + tr) % poolN + 1
-            local color = bodyByRow[rr] or palette.levels[2]
+            local inBand = rr >= clockTop and rr <= clockBottom
+            local color = inBand and clockColor or (bodyByRow[rr] or palette.levels[2])
             setUnit(chars, colors, rr, col, clockPool[idx], color, " ")
           end
         end
@@ -484,7 +692,9 @@ local function overlayClock(clock, layout, palette, clockPool, chars, colors, bo
       local col = math.floor(colF + 0.5)
       if row >= 1 and row <= layout.rows and col >= 1 and col <= layout.unitCols then
         local h = model.hash(rel.glyphSeed or 0, dropTick, 0, seed + 313)
-        setUnit(chars, colors, row, col, clockPool[h % poolN + 1], bodyByRow[row] or palette.levels[2], " ")
+        local inBand = row >= clockTop and row <= clockBottom
+        local color = inBand and clockColor or (bodyByRow[row] or palette.levels[2])
+        setUnit(chars, colors, row, col, clockPool[h % poolN + 1], color, " ")
       end
     end
   end
@@ -518,28 +728,28 @@ function M.screenTree(view, data)
     math.floor(height * model.SCREEN_CELL_SCALE),
     model.SCREEN_MIN_CELL_PX, model.SCREEN_MAX_CELL_PX
   )
-  local datePx = model.clamp(math.floor(cellPxEst * 1.05), 12, 22)
+  local datePx = model.clamp(math.floor(cellPxEst * 0.95), 12, 20)
   local dateH = math.ceil(datePx * 1.2)
   local footerH = showClock and dateH or 0
   local layout = model.screenLayout(width, height, cellW, em, footerH)
   local palette = screenPalette(view)
   local seed = model.DEFAULT_SEED + layout.cols * 17 + layout.rows * 31
-  local state = model.newState(layout.cols, layout.rows, {
-    alphabet = alphabet,
-    glyphs = view.rain_glyphs,
-    density = SCREEN_DENSITY,
-    seed = seed,
-    speedMin = SCREEN_SPEED_MIN,
-    speedMax = SCREEN_SPEED_MAX,
-    trailLo = SCREEN_TRAIL_LO,
-    trailHi = SCREEN_TRAIL_HI,
-    gapMin = 1,
-    gapMax = 3,
-  })
+  local state = screenState(layout.cols, layout.rows, alphabet, view.rain_glyphs, seed)
   local t = tonumber(data.animTime) or 0
   local blank = " "
-  local gridChars, gridColors = newGrid(layout.rows, layout.unitCols, blank)
-  local bodyByRow = fillScreenRain(state, layout.rows, layout.cols, cellW, palette, t, gridChars, gridColors)
+  local gridChars, gridColors = screenGrid(layout.rows, layout.unitCols, blank)
+  local clockSkip = nil
+  if showClock then
+    clockSkip = {
+      r0 = layout.clockTopRow,
+      r1 = layout.clockTopRow + layout.clockRows - 1,
+      c0 = layout.clockStartCol,
+      c1 = layout.clockStartCol + layout.clockTotalCols - 1,
+    }
+  end
+  local bodyByRow = fillScreenRain(
+    state, layout.rows, layout.cols, cellW, palette, t, gridChars, gridColors, clockSkip
+  )
 
   local now = type(data.now) == "table" and data.now or M.nowTable()
   local clock = type(data.clock) == "table" and data.clock or {}
@@ -552,7 +762,19 @@ function M.screenTree(view, data)
     gap = 0,
     align = "center",
     justify = "start",
+    onClick = "onScreenDismiss",
   }
+  -- Focusable invisible input: any key (or Enter) dismisses the saver.
+  local dismissInput = ui.input({
+    width = 1,
+    height = 1,
+    opacity = 0,
+    frameVisible = false,
+    focus = true,
+    submitOnEnter = true,
+    onChange = "onScreenDismiss",
+    onSubmit = "onScreenDismiss",
+  })
 
   if not showClock then
     if clock.sig ~= nil then clearClockState(clock) end
@@ -562,11 +784,12 @@ function M.screenTree(view, data)
     end
     return ui.column(rootProps, {
       ui.column({ width = contentWidth, gap = 0, align = "start" }, nodes),
+      dismissInput,
     })
   end
 
   local pulse = syncClock(clock, now, layout, t, animate, seed)
-  local clockPool = model.clockPool(view.rain_glyphs, font)
+  local clockPool = screenClockPool(view.rain_glyphs, font)
   overlayClock(clock, layout, palette, clockPool, gridChars, gridColors, bodyByRow, t, pulse, animate, seed)
 
   -- date row: random symbols decode into the real date, just below the clock
@@ -586,8 +809,6 @@ function M.screenTree(view, data)
     label(view, { text = dateDisplay, fontSize = datePx, color = dateColor, fontFamily = font }),
   })
   local screenWeights = {
-    [palette.clock] = "bold",
-    [palette.clockFlash] = "bold",
     [palette.screenHead or palette.levels[1]] = "bold",
   }
 
@@ -601,7 +822,10 @@ function M.screenTree(view, data)
   if layout.dateRow > layout.rows then
     children[#children + 1] = dateRow
   end
-  return ui.column(rootProps, { ui.column({ width = contentWidth, gap = 0, align = "start" }, children) })
+  return ui.column(rootProps, {
+    ui.column({ width = contentWidth, gap = 0, align = "start" }, children),
+    dismissInput,
+  })
 end
 
 function M.cardTree(view, data)

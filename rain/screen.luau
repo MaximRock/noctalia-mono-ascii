@@ -35,6 +35,12 @@ local function outputSize()
   return 1920, 1080
 end
 
+-- Clicking anywhere (or pressing a key in the hidden focused input) closes
+-- the saver; the idle service then resumes normal inactivity tracking.
+function onScreenDismiss()
+  noctalia.layer.hide("screen")
+end
+
 local function draw()
   local now = render.nowTable()
   local w, h = outputSize()

@@ -13,12 +13,12 @@ M.NOTO_FONT = "Noto Sans Mono CJK JP"
 M.FIRA_FONT = "FiraCode Nerd Font Mono"
 M.DEFAULT_SEED = 20261230
 M.LEVELS = 3
-M.CLOCK_HEIGHT_RATIO = 0.28
+M.CLOCK_HEIGHT_RATIO = 0.34
 M.CLOCK_CENTER_Y = 0.42
-M.SCREEN_CELL_SCALE = 0.0300
+M.SCREEN_CELL_SCALE = 0.0205
 M.SCREEN_MIN_CELL_PX = 12
-M.SCREEN_MAX_CELL_PX = 34
-M.SCREEN_LINE_RATIO = 1.25
+M.SCREEN_MAX_CELL_PX = 24
+M.SCREEN_LINE_RATIO = 1.10
 
 local function clamp(v, lo, hi)
   if v < lo then return lo end
@@ -293,9 +293,8 @@ function M.palette(view, withAlpha)
       colonDim = alpha(base, 0.25),
       date = alpha(base, 0.60),
       clockFlash = base,
-      screenHead = base,
-      screenBodyShades = { alpha(base, 0.55) },
-      screenTail = alpha(base, 0.28),
+      screenHead = alpha(base, 0.78),
+      screenBodyShades = { alpha(base, 0.48) },
     }
   end
   -- Green palette from neo (st3w/neo): leading edge #aafff0, normal green
@@ -316,14 +315,13 @@ function M.palette(view, withAlpha)
     date = alpha(green, 0.62),
     clockFlash = "#ffffff",
     -- screen-only dimmed rain so bright clock glyphs stay readable
-    screenHead = mint,
+    screenHead = alpha(mint, 0.78),
     screenBodyShades = {
-      alpha(green, 0.56),
-      alpha("#35dd87", 0.49),
-      alpha("#40e98d", 0.60),
-      alpha("#30d27e", 0.52),
+      alpha(green, 0.50),
+      alpha("#35dd87", 0.44),
+      alpha("#40e98d", 0.54),
+      alpha("#30d27e", 0.47),
     },
-    screenTail = alpha(green, 0.28),
   }
 end
 

@@ -12,23 +12,30 @@ local function clamp(v, lo, hi)
 end
 
 local timeoutMin = clamp(tonumber(view.timeout_min) or 10, 0, 240)
-local manual = false
+local quietUntil = 0
+
+local function nowMs()
+  if type(noctalia) == "table" and type(noctalia.nowMs) == "function" then
+    local ok, value = pcall(noctalia.nowMs)
+    if ok and type(value) == "number" then return value end
+  end
+  return os.time() * 1000
+end
 
 noctalia.layer.hide("screen")
 
 if timeoutMin > 0 then
   noctalia.idle.watch(timeoutMin * 60, function(idle)
-    if manual then return end
     if idle then
       noctalia.layer.show("screen")
-    else
+    elseif nowMs() >= quietUntil then
       noctalia.layer.hide("screen")
     end
   end)
 end
 
 function onExit()
-  manual = false
+  quietUntil = 0
   noctalia.layer.hide("screen")
 end
 
@@ -36,12 +43,14 @@ end
 -- waiting for idle):
 --   noctalia msg plugin maximrock/rain:watch all show
 --   noctalia msg plugin maximrock/rain:watch all hide
+-- The short quiet window keeps the Enter of the `show` command from hiding
+-- the layer immediately; after it, idle/input handling works normally.
 function onIpc(event, payload)
   if event == "show" then
-    manual = true
+    quietUntil = nowMs() + 1200
     noctalia.layer.show("screen")
   elseif event == "hide" then
-    manual = false
+    quietUntil = 0
     noctalia.layer.hide("screen")
   end
 end

@@ -4,7 +4,7 @@ Part of [noctalia-mono-ascii](../README.md) — mono-ascii widgets for the Nocta
 
 A separate classic Matrix symbol-rain plugin in two forms: a fullscreen idle saver (`service` +
 `layer`) and a desktop rain card (`desktop_widget`). The saver shows a large centred `HH:MM:SS`
-clock whose digits are a heavy-typeface mask filled with matrix glyph cells; symbols fall through
+clock whose digits are a thin-typeface mask filled with small matrix glyph cells; symbols fall through
 the clock area and lock into its cells. The card is unchanged pure rain (no clock).
 
 - Entries:
@@ -24,29 +24,35 @@ the clock area and lock into its cells. The card is unchanged pure rain (no cloc
 
 ## Layout and animation
 
-- **Rain (saver):** modelled on `neo` and the heavy-typeface matrix-clock style: a fine character
-  grid (about 114×24 cells on 1080p, 32 px Noto glyphs) with streams in ~half the columns, varying
-  speeds (4.5–12 rows/s), long trails and small gaps, glyphs mutating every ~0.33 s. The fullscreen
-  layer uses the neo palette dimmed for contrast (mint head `#aafff0`, dim green body shades,
-  dark tail) so the bright clock stays readable; the desktop card keeps its own brighter styling.
-- **Clock (saver only):** centred `HH:MM:SS` in the heavy-typeface matrix-clock style. The digits are
-  not blocks and not a coarse 7×9 bitmap: high-resolution master bitmaps of DejaVu Sans Bold digits
-  (embedded in `rain/clock_masks.luau`) are sampled into the live cell grid (about 14×8 cells per
-  digit on 1080p; colon 8 cells wide) and every mask cell is a `bold` matrix glyph in bright
-  white-mint `#eaffef`.
+- **Rain (saver):** modelled on `neo` and the matrix-clock reference: a fine dense character grid
+  (about 165×41 cells on 1080p, 22 px Noto glyphs, 24 px rows) with streams in ~52% of columns,
+  speeds 4.5–12 rows/s, long trails (~45–70% of the screen height), 1–2 cell gaps and glyphs
+  mutating every ~0.33 s. The fullscreen layer uses the neo palette dimmed for contrast (mint head
+  `#aafff0` at 78% alpha, four dim green body shades at 44–54% alpha); the desktop card keeps its
+  own brighter styling. The clock band is kept clear of ambient rain so the thin clock glyphs stay
+  crisp; dense rain fills the rest of the screen. The time-based glyph hashes are cached per tick
+  and rendered through a small retained grid, keeping the Lua frame cost within Noctalia's CPU
+  budget even at this cell density.
+- **Clock (saver only):** centred `HH:MM:SS` in a thinner, more elegant matrix-clock style. The
+  digits are not blocks and not a coarse 7×9 bitmap: high-resolution master bitmaps of DejaVu Sans
+  Regular digits (embedded in `rain/clock_masks.luau`) are sampled into the live cell grid (about
+  21×15 cells per digit on 1080p; colon 11 cells wide) and every mask cell is a regular-weight
+  (not bold) matrix glyph in bright white-mint `#eaffef`.
   - Each new mask cell spawns a particle above the screen that falls through the rain with a short
     trail, horizontal drift and easing, then lands in its cell. A contiguous row segment lights up
-    when its last glyph lands. Background rain keeps running across the whole screen, including
-    inside the clock, so symbols visibly pass through the clock and stay there.
-  - Seconds tick every second (`HH:MM:SS`), so the two right digits constantly release, fly
-    up/out with gravity, fade, and re-form from falling symbols — a continuous test of the effect.
-    Unchanged digits stay locked. The colon blinks by releasing its cells on odd seconds and
-    dropping them back on even seconds. Locked cells glitch glyphs periodically and the clock
-    flashes brighter on every tick. `animate = false` shows the clock settled immediately.
+    when its last glyph lands. Falling symbols keep the rain colour outside the clock band and use
+    the clock colour once inside it, so the thin digits read cleanly while symbols visibly pass
+    through the clock and stay there.
+  - Seconds tick every second (`HH:MM:SS`); only the changed digit slots and blipping colon are
+    released, fly up/out with gravity, fade, and re-form from falling symbols — a continuous test
+    of the effect. Unchanged digits stay locked. The colon blinks by releasing its cells on odd
+    seconds and dropping them back on even seconds. Locked cells glitch glyphs periodically (cached
+    per cell until the next glyph change) and the clock flashes brighter on every tick.
+    `animate = false` shows the clock settled immediately.
   - A localised date line `[ THU 31.12.2026 · WEEK 53 ]` sits centred under the clock and decodes
     from random symbols (first ~0.7 s) with a flash before settling.
-  - The clock geometry scales with the screen (roughly 85% of width and 28% of height on 1080p),
-    centred horizontally at ~42% of screen height.
+  - The clock geometry scales with the screen (about 21×15 cell masks for a digit, roughly 85–90% of
+    width on 1080p), centred horizontally at ~42% of screen height.
 - **Font and alignment:** the default font is `Noto Sans Mono CJK JP`, which has exact 0.5em
   halfwidth Latin/katakana/punctuation and 1em CJK widths, so every column lines up. `russian`
   and `terminal` automatically use `FiraCode Nerd Font Mono` (Noto's Cyrillic is proportional);
@@ -75,9 +81,9 @@ halfwidth katakana subset for `letters`/`all` and digits/dense symbols for `symb
 ### Colours
 
 `rain_color = "classic"` uses the neo green palette: on the saver the rain is dimmed green
-(`#3aec8f` alpha shades), clock glyphs are bright `#eaffef` with a `#ffffff` tick flash and the
-date is `#3aec8f/0.62`. The desktop card keeps the original opaque neo palette (`#aafff0` head,
-`#3aec8f` body, `#146b3a` tail).
+(mint head at 78% alpha, `#3aec8f`-family body shades at 44–54% alpha), clock glyphs are bright
+`#eaffef` with a `#ffffff` tick flash and the date is `#3aec8f/0.62`. The desktop card keeps the
+original opaque neo palette (`#aafff0` head, `#3aec8f` body, `#146b3a` tail).
 `rain_color = "accent"` uses `view.accent` (the theme/wallpaper accent) with the same hierarchy.
 
 ## Settings
@@ -137,10 +143,14 @@ The saver starts after `timeout_min` minutes of inactivity and hides on any poin
 inhibitors are honored. Lock surfaces sit above the layer. If both `saver` and `rain` are enabled,
 set `timeout_min = 0` on the one whose fullscreen saver you do not want (its card keeps working).
 
-Show or hide the saver immediately without waiting for idle (also works with `timeout_min = 0`).
-The manually shown saver stays visible until `hide` (the idle watcher does not hide it):
+Show or hide the saver immediately without waiting for idle (also works with `timeout_min = 0`):
 
 ```sh
 noctalia msg plugin maximrock/rain:watch all show
 noctalia msg plugin maximrock/rain:watch all hide
 ```
+
+A manually shown saver can be dismissed with ordinary input: click anywhere (or start typing /
+press Enter into the hidden focused input). The short 1.2 s quiet window after `show` keeps the
+Enter that launched the command from hiding it immediately; after that the idle watcher handles
+inactivity normally again (and `hide` always closes the layer immediately).
