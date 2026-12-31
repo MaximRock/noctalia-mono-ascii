@@ -28,3 +28,15 @@ end
 function onExit()
   noctalia.layer.hide("screen")
 end
+
+-- Manual preview from the shell (works even when timeout_min = 0 or while
+-- waiting for idle):
+--   noctalia msg plugin maximrock/rain:watch all show
+--   noctalia msg plugin maximrock/rain:watch all hide
+function onIpc(event, payload)
+  if event == "show" then
+    noctalia.layer.show("screen")
+  elseif event == "hide" then
+    noctalia.layer.hide("screen")
+  end
+end

@@ -136,3 +136,10 @@ noctalia msg plugins enable maximrock/rain
 The saver starts after `timeout_min` minutes of inactivity and hides on any pointer/key input; idle
 inhibitors are honored. Lock surfaces sit above the layer. If both `saver` and `rain` are enabled,
 set `timeout_min = 0` on the one whose fullscreen saver you do not want (its card keeps working).
+
+Show or hide the saver immediately without waiting for idle (also works with `timeout_min = 0`):
+
+```sh
+noctalia msg plugin maximrock/rain:watch all show
+noctalia msg plugin maximrock/rain:watch all hide
+```

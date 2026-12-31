@@ -131,6 +131,12 @@ noctalia msg plugins enable maximrock/rain
 совместимость без полного клона. Включение плагина экспортирует из кэша источника только каталог
 этого плагина. Для `saver` и `rain` достаточно включить плагин — заставка по простою заработает сама; карточки
 `maximrock/saver:card` и `maximrock/rain:card` ставьте на рабочий стол отдельно, если они нужны.
+Показать или скрыть заставку `rain` сразу, не дожидаясь простоя (работает и при `timeout_min = 0`):
+
+```sh
+noctalia msg plugin maximrock/rain:watch all show
+noctalia msg plugin maximrock/rain:watch all hide
+```
 
 ### Локальный path-источник (разработка)
 

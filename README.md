@@ -128,6 +128,12 @@ The repo root contains a [`catalog.toml`](catalog.toml), so the source is listed
 without a full clone. Enabling a plugin exports just that plugin's directory from the source cache.
 For `saver` and `rain`, enabling the plugin is enough for the fullscreen idle layer; place
 `maximrock/saver:card` or `maximrock/rain:card` separately if you also want the desktop card.
+Show or hide the `rain` saver immediately without waiting for idle (also with `timeout_min = 0`):
+
+```sh
+noctalia msg plugin maximrock/rain:watch all show
+noctalia msg plugin maximrock/rain:watch all hide
+```
 
 ### Local path source (development)
 
