@@ -4,20 +4,21 @@
 
 local M = {}
 
+local clock_masks = require("./clock_masks.luau")
+
 M.EM_NOTO = 0.5
 M.EM_FIRA = 0.6153846
 M.CHAR_EM = M.EM_NOTO
 M.NOTO_FONT = "Noto Sans Mono CJK JP"
 M.FIRA_FONT = "FiraCode Nerd Font Mono"
-M.CLOCK_ROWS = 9
-M.CLOCK_COLS = 37
 M.DEFAULT_SEED = 20261230
 M.LEVELS = 3
-M.CLOCK_SPEED = 10 -- rows per second of the assembling clock stream
-M.CLOCK_TRAIL = 4 -- glyphs in the falling clock stream
-M.CLOCK_FORM_SECONDS = (M.CLOCK_ROWS + M.CLOCK_TRAIL) / M.CLOCK_SPEED
-M.LINE_NOTO = 1.25 -- forced rain row pitch (Noto natural line height is 1.5em)
-M.LINE_FIRA = 1.27 -- FiraCode line height at fontSize
+M.CLOCK_HEIGHT_RATIO = 0.28
+M.CLOCK_CENTER_Y = 0.42
+M.SCREEN_CELL_SCALE = 0.0300
+M.SCREEN_MIN_CELL_PX = 12
+M.SCREEN_MAX_CELL_PX = 34
+M.SCREEN_LINE_RATIO = 1.25
 
 local function clamp(v, lo, hi)
   if v < lo then return lo end
@@ -90,7 +91,7 @@ local TERMINAL_SYMBOLS = "0123456789$#%&@*+-=/\\|<>[]{}();:!?^~_░▒▓│─�
 
 -- Dense halfwidth symbols for the clock mosaic (porous dots would break
 -- the digit silhouette).
-local CLOCK_KANA = "ｦｧｨｩｪｫｬｭｮｯｰｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ"
+local CLOCK_KANA = "ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ"
 local CLOCK_LATIN = "ABCDEFGHJKLMNOPQRSTUVWXYZ"
 local CLOCK_SYMBOLS = "0123456789#$%&@*+=?<>[]{}():;!^~"
 local CLOCK_EXTRA = "0123456789#$%&@*+=?<>[]{}()"
@@ -199,19 +200,33 @@ function M.cellWidth(alphabet)
   return ALPHABETS[name].width
 end
 
--- Halfwidth classic glyphs for clock cells, filtered by rain_glyphs.
+-- Halfwidth glyphs for clock cells, filtered by rain_glyphs and matched to
+-- the screen font (Noto katakana 0.5em, or FiraCode Latin/Cyrillic 0.615em).
+local FIRA_CLOCK_LETTERS = "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯABCDEFGHIJKLMNOPQRSTUVWXYZ"
 local clockPoolCache = {}
-function M.clockPool(glyphFilter)
+function M.clockPool(glyphFilter, font)
   local filter = M.normalizeGlyphs(glyphFilter)
-  if clockPoolCache[filter] ~= nil then return clockPoolCache[filter] end
+  local fkey = font == M.NOTO_FONT and "noto" or "fira"
+  local key = fkey .. ":" .. filter
+  if clockPoolCache[key] ~= nil then return clockPoolCache[key] end
   local out
-  if filter == "letters" or filter == "all" then
-    -- iconic Matrix halfwidth katakana: dense, uniform and same 0.5em advance
-    out = splitUtf8(CLOCK_KANA)
+  if fkey == "noto" then
+    if filter == "letters" or filter == "all" then
+      out = splitUtf8(CLOCK_KANA)
+    else
+      out = splitUtf8(CLOCK_SYMBOLS)
+    end
   else
-    out = splitUtf8(CLOCK_SYMBOLS)
+    local letters = splitUtf8(FIRA_CLOCK_LETTERS)
+    if filter == "letters" then
+      out = letters
+    elseif filter == "symbols" then
+      out = splitUtf8(CLOCK_SYMBOLS)
+    else
+      out = merge({ letters, splitUtf8(CLOCK_SYMBOLS) })
+    end
   end
-  clockPoolCache[filter] = out
+  clockPoolCache[key] = out
   return out
 end
 
@@ -277,6 +292,10 @@ function M.palette(view, withAlpha)
       colon = base,
       colonDim = alpha(base, 0.25),
       date = alpha(base, 0.60),
+      clockFlash = base,
+      screenHead = base,
+      screenBodyShades = { alpha(base, 0.55) },
+      screenTail = alpha(base, 0.28),
     }
   end
   -- Green palette from neo (st3w/neo): leading edge #aafff0, normal green
@@ -289,12 +308,22 @@ function M.palette(view, withAlpha)
     mode = "classic",
     levels = { mint, green, tail },
     bodyShades = { "#3aec8f", "#35dd87", "#40e98d", "#30d27e" },
-    clock = mint,
+    clock = "#eaffef",
     streamHead = mint,
     streamBody = green,
     colon = green,
     colonDim = alpha(green, 0.25),
-    date = alpha(green, 0.55),
+    date = alpha(green, 0.62),
+    clockFlash = "#ffffff",
+    -- screen-only dimmed rain so bright clock glyphs stay readable
+    screenHead = mint,
+    screenBodyShades = {
+      alpha(green, 0.56),
+      alpha("#35dd87", 0.49),
+      alpha("#40e98d", 0.60),
+      alpha("#30d27e", 0.52),
+    },
+    screenTail = alpha(green, 0.28),
   }
 end
 
@@ -330,6 +359,12 @@ function M.newState(cols, rows, opts)
   local seed = tonumber(o.seed) or M.DEFAULT_SEED
   local density = clamp(tonumber(o.density) or 1, 0.02, 1)
   local speed = tonumber(o.speed) or 8.0
+  local speedMin = tonumber(o.speedMin)
+  local speedMax = tonumber(o.speedMax)
+  local trailLo = tonumber(o.trailLo) or 0.35
+  local trailHi = tonumber(o.trailHi) or 0.33
+  local gapMin = math.max(1, math.floor(tonumber(o.gapMin) or 1))
+  local gapMax = math.max(gapMin, math.floor(tonumber(o.gapMax) or 4))
   local alphabet = M.normalizeAlphabet(o.alphabet)
   local glyphs = M.normalizeGlyphs(o.glyphs)
   local pool = o.pool or M.pool(alphabet, glyphs)
@@ -337,10 +372,16 @@ function M.newState(cols, rows, opts)
   local maxTrail = math.max(4, math.min(24, math.floor(rcount * 0.9)))
   for col = 1, ccount do
     local active = (hash(col, 11, 0, seed) % 1000) < math.floor(density * 1000)
+    if speedMin and speedMax and speedMax > speedMin then
+      speed = speedMin + (hash(col, 12, 0, seed) % 1000) / 1000 * (speedMax - speedMin)
+    end
     local extra = (hash(col, 13, 0, seed) % 101) / 100
-    local trail = math.floor(rcount * (0.35 + 0.33 * extra) + 0.5)
+    local trail = math.floor(rcount * (trailLo + trailHi * extra) + 0.5)
     trail = clamp(trail, 4, maxTrail)
     local gap = 1 + (hash(col, 14, 0, seed) % 4) -- 1..4 cells
+    if gapMin ~= 1 or gapMax ~= 4 then
+      gap = gapMin + (hash(col, 14, 0, seed) % (gapMax - gapMin + 1))
+    end
     local cycle = rcount + trail + gap
     local phase = (hash(col, 15, 0, seed) % 1000) / 1000 * cycle
     columns[col] = {
@@ -379,77 +420,70 @@ function M.cellAt(state, col, row, t)
 end
 
 -- clock masks and date helpers --------------------------------------
-local DIGITS = {
-  ["0"] = {
-    " ##### ", "##   ##", "##   ##", "##   ##", "##   ##",
-    "##   ##", "##   ##", "##   ##", " ##### ",
-  },
-  ["1"] = {
-    "  ##   ", " ###   ", "  ##   ", "  ##   ", "  ##   ",
-    "  ##   ", "  ##   ", "  ##   ", "###### ",
-  },
-  ["2"] = {
-    " ##### ", "##   ##", "     ##", "    ## ", "   ##  ",
-    "  ##   ", " ##    ", "##     ", "#######",
-  },
-  ["3"] = {
-    " ##### ", "##   ##", "     ##", "    ## ", "   ### ",
-    "     ##", "     ##", "##   ##", " ##### ",
-  },
-  ["4"] = {
-    "   ### ", "  #### ", " ## ## ", "##  ## ", "#######",
-    "    ## ", "    ## ", "    ## ", "    ## ",
-  },
-  ["5"] = {
-    "#######", "##     ", "##     ", "###### ", "     ##",
-    "     ##", "     ##", "##   ##", " ##### ",
-  },
-  ["6"] = {
-    " ##### ", "##     ", "##     ", "###### ", "##   ##",
-    "##   ##", "##   ##", "##   ##", " ##### ",
-  },
-  ["7"] = {
-    "#######", "##   ##", "     ##", "    ## ", "    ## ",
-    "   ##  ", "   ##  ", "   ##  ", "   ##  ",
-  },
-  ["8"] = {
-    " ##### ", "##   ##", "##   ##", " ##### ", "##   ##",
-    "##   ##", "##   ##", "##   ##", " ##### ",
-  },
-  ["9"] = {
-    " ##### ", "##   ##", "##   ##", "#######", "     ##",
-    "     ##", "     ##", "     ##", " ##### ",
-  },
-}
-local COLON = { " ", " ", "#", "#", " ", " ", "#", "#", " " }
-
--- Slot start char columns (1-based) inside the 37-char clock rows.
-M.CLOCK_SLOTS = {
-  { char = 1, col = 1 },
-  { char = 2, col = 10 },
-  { char = 4, col = 22 },
-  { char = 5, col = 31 },
-}
-M.COLON_COL = 19
-
--- Returns 9 rows of 37 boolean cells (true = part of the digit/colon).
-function M.clockMask(text)
-  local s = tostring(text or "")
+-- Master bitmaps (DejaVu Sans Bold) are sampled to the live clock cell
+-- resolution, so the clock stays sharp at any screen size.
+local clockMaskCache = {}
+function M.clockGlyphMask(ch, w, h)
+  local key = ch .. ":" .. w .. ":" .. h
+  if clockMaskCache[key] ~= nil then return clockMaskCache[key] end
+  local master = (ch == ":") and clock_masks.colon or (clock_masks.digits[ch] or clock_masks.digits["0"])
+  local mh = #master
+  local mw = #master[1]
   local out = {}
-  for r = 1, M.CLOCK_ROWS do
+  for r = 1, h do
+    local mr = clamp(math.floor((r - 0.5) / h * mh) + 1, 1, mh)
+    local line = master[mr]
     local row = {}
-    for i = 1, M.CLOCK_COLS do row[i] = false end
-    for _, slot in ipairs(M.CLOCK_SLOTS) do
-      local ch = s:sub(slot.char, slot.char)
-      local pat = DIGITS[ch] or DIGITS["0"]
-      for x = 1, 7 do
-        row[slot.col + x - 1] = pat[r]:sub(x, x) == "#"
-      end
+    for c = 1, w do
+      local mc = clamp(math.floor((c - 0.5) / w * mw) + 1, 1, mw)
+      row[c] = line:sub(mc, mc) == "#"
     end
-    row[M.COLON_COL] = COLON[r] == "#"
     out[r] = row
   end
+  clockMaskCache[key] = out
   return out
+end
+
+-- Target cells (unit column, grid row) for a clock string like "21:07:49".
+function M.clockTargets(timeStr, layout, includeColon)
+  local cells = {}
+  local cursor = layout.clockStartCol or 1
+  local text = tostring(timeStr or "")
+  for i = 1, #text do
+    local ch = text:sub(i, i)
+    if ch == ":" then
+      if includeColon ~= false then
+        local mask = M.clockGlyphMask(":", layout.clockColonCols, layout.clockRows)
+        for r = 1, layout.clockRows do
+          for c = 1, layout.clockColonCols do
+            if mask[r][c] then
+              cells[#cells + 1] = {
+                col = cursor + c - 1,
+                row = layout.clockTopRow + r - 1,
+                slot = i,
+              }
+            end
+          end
+        end
+      end
+      cursor = cursor + layout.clockColonCols
+    else
+      local mask = M.clockGlyphMask(ch, layout.clockDigitCols, layout.clockRows)
+      for r = 1, layout.clockRows do
+        for c = 1, layout.clockDigitCols do
+          if mask[r][c] then
+            cells[#cells + 1] = {
+              col = cursor + c - 1,
+              row = layout.clockTopRow + r - 1,
+              slot = i,
+            }
+          end
+        end
+      end
+      cursor = cursor + layout.clockDigitCols
+    end
+  end
+  return cells
 end
 
 function M.isoWeeksInYear(year)
@@ -473,36 +507,69 @@ function M.isoWeek(t)
 end
 
 -- layouts -----------------------------------------------------------
--- screen: grid with optional footer for the date under the clock.
--- em = advance of a halfwidth cell as a fraction of fontSize (0.5 for Noto).
+-- screen: fine character grid (half-cell units) with clock geometry.
+-- em = advance of one halfwidth cell as a fraction of fontSize.
 function M.screenLayout(width, height, cellW, em, footerPx)
   local W = math.max(640, math.floor(tonumber(width) or 1920))
   local H = math.max(480, math.floor(tonumber(height) or 1080))
   local cw = cellW == 2 and 2 or 1
   local emv = tonumber(em) or M.EM_NOTO
-  local cellPx = clamp(math.floor(H * 0.030), 14, 32)
+  local cellPx = clamp(math.floor(H * M.SCREEN_CELL_SCALE), M.SCREEN_MIN_CELL_PX, M.SCREEN_MAX_CELL_PX)
   local padX = clamp(math.floor(W * 0.025), 16, 64)
   local padY = clamp(math.floor(H * 0.025), 12, 56)
   local charW = cellPx * emv
   local slotPx = charW * cw
   local cols = math.max(20, math.floor((W - 2 * padX) / slotPx))
-  local lineFactor = (emv == M.EM_NOTO) and M.LINE_NOTO or M.LINE_FIRA
-  local linePx = math.max(1, math.floor(cellPx * lineFactor))
+  local linePx = math.max(1, math.floor(cellPx * M.SCREEN_LINE_RATIO))
   local footer = math.max(0, math.floor(tonumber(footerPx) or 0))
-  local rows = math.max(12, math.floor((H - 2 * padY - footer) / linePx))
+  local rows = math.max(10, math.floor((H - 2 * padY - footer) / linePx))
+  local unitCols = cols * cw
+  local aspect = linePx / charW
+
+  -- clock mask cells: ~30% of screen height, centered at 42% height
+  local clockRows = clamp(math.floor((H * M.CLOCK_HEIGHT_RATIO) / linePx + 0.5), 4, math.min(rows - 2, 24))
+  local digitCols = math.max(4, math.floor(clock_masks.digit_aspect * clockRows * aspect + 0.5))
+  local colonCols = math.max(2, math.floor(clock_masks.colon_aspect * clockRows * aspect + 0.5))
+  local totalCols = 6 * digitCols + 2 * colonCols
+  if totalCols > unitCols - 2 then
+    local scale = (unitCols - 2) / totalCols
+    digitCols = math.max(4, math.floor(digitCols * scale))
+    colonCols = math.max(2, math.floor(colonCols * scale))
+    clockRows = math.max(4, math.floor(clockRows * scale))
+    totalCols = 6 * digitCols + 2 * colonCols
+  end
+  local clockStartCol = math.floor((unitCols - totalCols) / 2) + 1
+  local centerY = H * M.CLOCK_CENTER_Y
+  local topPx = centerY - (clockRows * linePx) / 2
+  local clockTopRow = math.floor((topPx - padY) / linePx + 0.5) + 1
+  local maxTop = math.max(1, rows - clockRows + 1)
+  if clockTopRow < 1 then clockTopRow = 1 end
+  if clockTopRow > maxTop then clockTopRow = maxTop end
+  local dateRow = clockTopRow + clockRows
+
   return {
     cellPx = cellPx,
     padX = padX,
     padY = padY,
     charW = charW,
+    unitW = charW,
     slotPx = slotPx,
     cols = cols,
+    unitCols = unitCols,
     rows = rows,
     cellW = cw,
     cellEm = emv,
     linePx = linePx,
     footerPx = footer,
     contentW = cols * slotPx,
+    clockRows = clockRows,
+    clockDigitCols = digitCols,
+    clockColonCols = colonCols,
+    clockTotalCols = totalCols,
+    clockStartCol = clockStartCol,
+    clockTopRow = clockTopRow,
+    clockCenterY = centerY,
+    dateRow = dateRow,
   }
 end
 

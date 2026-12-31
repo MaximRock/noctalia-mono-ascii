@@ -100,7 +100,7 @@ return {
     timeout_min = 10,          -- простой в минутах до заставки (0 = только карточка)
     animate = true,            -- анимация дождя и сборки часов
     fps = 6,                   -- кадров в секунду (1..30)
-    show_clock = true,         -- часы из символов в правом нижнем углу заставки
+    show_clock = true,         -- часы из символов по центру заставки (сборка падающими клетками)
     show_header = true,        -- заголовок карточки
     rain_alphabet = "classic", -- classic | japanese | chinese | latin | russian | terminal | mixed
     rain_glyphs = "all",       -- letters | symbols | all

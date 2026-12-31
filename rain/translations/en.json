@@ -20,7 +20,7 @@
   "fps": "Frames per second",
   "fps_desc": "Rain animation frame rate (1..30).",
   "show_clock": "Show clock",
-  "show_clock_desc": "Show the clock assembled from falling matrix symbols in the bottom-right corner of the fullscreen rain (the card never shows a clock).",
+  "show_clock_desc": "Show the clock built from falling matrix symbols in the center of the fullscreen rain (the card never shows a clock).",
   "show_header": "Show header",
   "show_header_desc": "Show the card header bar.",
   "rain_alphabet": "Alphabet",

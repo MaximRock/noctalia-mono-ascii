@@ -28,7 +28,7 @@ Noctalia's language.
 | [`clock`](clock/) | `time` | large time with an animated 24-hour day ruler and current-hour ruler, date and countdown to midnight | 22 | info |
 | [`anim`](anim/) | `tree`, `snowman` | animated Christmas tree (blinking star, ornaments, snow) and a winking snowman | 22 | anim |
 | [`saver`](saver/) | `watch`, `board`, `card` | fullscreen idle night board (block clock, animated DAY/HOUR rulers, system footer) and a large desktop card | 36 | anim |
-| [`rain`](rain/) | `watch`, `screen`, `card` | fullscreen classic Matrix rain after idle with a bottom-right 7×9 clock made of katakana symbols assembled by falling streams, plus a desktop rain card with alphabets, filters and colours | 36 | anim |
+| [`rain`](rain/) | `watch`, `screen`, `card` | fullscreen classic Matrix rain after idle with a centred bold `HH:MM:SS` clock of matrix glyph cells that falling symbols pass through and lock into, plus the desktop rain card with alphabets, filters and colours | 36 | anim |
 
 Notes:
 
@@ -47,17 +47,18 @@ Notes:
   lock surfaces; idle inhibitors (video, caffeine) are honored. If you replace Noctalia's own idle behavior
   (for example the `matrix` `foot -e neo` saver in `.dotfiles`), disable that behavior and set
   `saver.timeout_min = 2`.
-- **`maximrock/rain` is the separate classic Matrix rain plugin.** The rain is modelled on `neo`
-  (st3w/neo): dense streams in every column at ~8 rows/s, bright mint heads, green bodies, dark tails and
-  glyphs mutating every ~0.33 s. Enabling the plugin starts its `watch` service: after `timeout_min`
-  minutes of idle the `screen` layer fills all outputs with rain and assembles a 7×9 clock from halfwidth
-  katakana symbols in the bottom-right corner — falling streams sweep down each digit and their glyphs
-  lock into the digit mask (about 1.3 s); changed digits re-form on minute ticks and the colon blinks.
-  `rain_alphabet` chooses `classic`, `japanese`, `chinese`, `latin`, `russian`, `terminal` or `mixed`;
-  `rain_glyphs` filters `letters`, `symbols` or `all`; `rain_color` selects classic Matrix green (neo
-  palette) or the theme `accent`. Set `timeout_min = 0` to use only its card (`maximrock/rain:card`)
-  without the fullscreen saver; this works in both `saver` and `rain`, so two plugins can keep separate
-  cards while only one owns the idle screen.
+- **`maximrock/rain` is the separate classic Matrix rain plugin.** The saver uses the heavy-typeface
+  Matrix-clock style: a fine grid of `neo`-style streams, with a large centred `HH:MM:SS`
+  clock whose heavy-typeface digit shape (sampled from DejaVu Sans Bold) is filled with bold matrix glyph
+  cells. Symbols fall from above through the background rain, drift, land and stay locked in the clock
+  mask; cells glitch and flash, removed cells fly out and fade, the colon re-drops as it blinks, and the
+  localised date under the clock decodes from random symbols. Seconds are shown, so changed digits
+  re-form continuously. The screen uses the neo green palette dimmed for contrast; the desktop card
+  (`maximrock/rain:card`) is unchanged and keeps its brighter neo styling. `rain_alphabet` chooses
+  `classic`, `japanese`, `chinese`, `latin`, `russian`, `terminal` or `mixed`; `rain_glyphs` filters
+  `letters`, `symbols` or `all`; `rain_color` selects classic Matrix green (neo palette) or the theme
+  `accent`. Set `timeout_min = 0` to use only its card without the fullscreen saver; this works in both
+  `saver` and `rain`, so two plugins can keep separate cards while only one owns the idle screen.
 - **`maximrock/github` uses public GitHub data only** (no token or `gh`): the contribution calendar
   is parsed from the public contributions page and profile/events come from the unauthenticated REST
   API; results are cached in `pluginDataDir()/github-cache.json`.
@@ -99,8 +100,8 @@ snow:
 |---|---|
 | ![Night board fullscreen saver](screenshots/saver.png) | ![Night board desktop card](screenshots/saver-card.png) |
 
-**Symbol rain** — [`rain`](rain/): fullscreen saver with the katakana-mosaic 7×9 clock in the bottom-right
-corner (1280×720 preview) and the desktop rain card (320×262):
+**Symbol rain** — [`rain`](rain/): fullscreen saver with the centred matrix-glyph `HH:MM:SS` clock
+assembled by falling symbols (1280×720 preview) and the unchanged desktop rain card (320×262):
 
 | Fullscreen saver | Desktop card |
 |---|---|

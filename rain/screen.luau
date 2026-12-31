@@ -1,7 +1,7 @@
 --!nonstrict
--- maximrock/rain:screen — fullscreen classic matrix rain with a 7x9 glyph-mosaic
--- clock assembled by falling streams in the bottom-right corner. Frame-driven
--- at fps while animate is on.
+-- maximrock/rain:screen — fullscreen classic matrix rain with a heavy-font
+-- clock assembled from falling glyph cells (symbols pass through the clock
+-- and stay locked in its mask). Frame-driven at fps while animate is on.
 
 local mono = require("./lib/mono_ascii.luau")
 local render = require("./render.luau")
@@ -11,10 +11,7 @@ local MAX_DT_MS = 1000
 
 local animTime = 0
 local frameTimer = 0
-local initialized = false
-local clockText = nil
-local clockDigits = nil
-local slotStart = { nil, nil, nil, nil }
+local clock = {}
 
 local function fps()
   local n = math.floor(tonumber(view.fps) or 6)
@@ -38,45 +35,16 @@ local function outputSize()
   return 1920, 1080
 end
 
-local function refreshClock()
-  local now = render.nowTable()
-  local text = render.clockText(now)
-  local digits = render.clockDigits(text)
-  local animate = view.animate ~= false
-  if not initialized then
-    initialized = true
-    clockText = text
-    clockDigits = digits
-    if animate then
-      slotStart = { animTime, animTime, animTime, animTime }
-    else
-      slotStart = { nil, nil, nil, nil }
-    end
-  elseif text ~= clockText then
-    for i = 1, 4 do
-      if digits[i] ~= clockDigits[i] then
-        if animate then slotStart[i] = animTime else slotStart[i] = nil end
-        clockDigits[i] = digits[i]
-      end
-    end
-    clockText = text
-  end
-  local colonDim = animate and (tonumber(now.sec) or 0) % 2 == 1
-  return now, colonDim
-end
-
 local function draw()
-  local now, colonDim = refreshClock()
+  local now = render.nowTable()
   local w, h = outputSize()
   layer.render(render.screenTree(view, {
     width = w,
     height = h,
     now = now,
     animTime = animTime,
-    clockText = clockText,
-    clockDigits = clockDigits,
-    slotStart = slotStart,
-    colonDim = colonDim,
+    animate = view.animate ~= false,
+    clock = clock,
   }))
 end
 
